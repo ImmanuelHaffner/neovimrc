@@ -336,6 +336,11 @@ Don't announce tool names to the user (say "I'll edit the file", not "I'll use t
                         show_token_count = true,
                         show_settings = false,  -- when `true` prevents changing adapter/model
 
+                        --- Fold reasoning from its heading up to, not including, the blank line above `### Response`.
+                        --- The fork's default heading style copies render-markdown's `h3`; restyle it here under
+                        --- `reasoning_fold.heading` if `lua/plugins/markdown.lua` ever customises headings.
+                        reasoning_fold = { include_heading = true },
+
                         --- Initial width only.  The `CodeCompanionHooks` handlers below remember
                         --- whatever geometry the window is given and restore it on reopen.
                         window = {
