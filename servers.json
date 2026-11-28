@@ -197,7 +197,8 @@
         "search_users",
         "github_get_api_info",
         "github_get_service_info",
-        "github_read_api_call"
+        "github_read_api_call",
+        "github_write_api_call"
       ],
       "command": "dbexec",
       "disabled": false,
