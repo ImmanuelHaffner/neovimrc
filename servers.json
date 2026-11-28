@@ -689,6 +689,7 @@
         "read_file",
         "read_with_fingerprint",
         "view_image",
+        "render_mermaid",
         "apply_edit",
         "write_file"
       ],

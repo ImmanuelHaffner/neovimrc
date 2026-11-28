@@ -264,6 +264,14 @@ Images over 2576 px on the long edge or 5,000,000 bytes of base64 are downscaled
 With the gateway adapter the image travels nested in its `tool_result`, through the `FORK(vision)` changes in our CodeCompanion fork (`opts.tool_result_images` on `anthropic`); adapters without that option get it as a separate user message.
 The design and its evidence are in `notes/vision-tool-design.md`.
 
+### Mermaid diagrams (`render_mermaid`)
+
+`render_mermaid` is another native tool of the `neovim` server from our MCPHub fork, enabled here by `builtin_tools.mermaid` and sitting in `autoApprove`, since it reads and changes nothing.
+It draws a Mermaid diagram into the calling chat as virtual lines below its one-line result, which CodeCompanion does not fold; the model gets only that line.
+Rendering is the globally installed npm package `beautiful-mermaid`, run by `node` in one process per call; without either the tool is not registered and MCPHub warns once.
+The library takes no width, so every spacing variant (and, for an `LR`/`RL` flowchart, a top-down redraw) is rendered up front, and a resize of the chat window just re-picks the first that fits, for the latest `rerender_last` (3) diagrams of that chat.
+The drawing reaches the chat through the fork's `chat_output` tool field, which the CodeCompanion extension's `success` handler calls with the row of the result line.
+
 ### Databricks servers
 
 The `databricks_*` entries mirror the servers Databricks' own tooling configures in `~/.claude.json`, renamed as `databricks_` plus the upstream name with hyphens turned into underscores (`databricks-v2` → `databricks_client_v2` is the sole irregular).
