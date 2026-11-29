@@ -273,6 +273,7 @@ It is a build-only dependency of the mcphub spec: lazy clones it and runs `npm c
 The fork's `package-lock.json` omits resolved URLs (`--omit-lockfile-registry-resolved`), so `npm ci` works behind the Databricks npm proxy and the public registry alike.
 Work on the renderer happens in topic branches merged into `dev`, each meant as an upstream PR; developing there needs `bun`, which runs its tests, and a rebuild takes effect on the next hub start.
 The library takes no width, so every spacing variant, and for a flowchart a redraw across its axis (`LR`/`RL` top-down, `TD`/`TB`/`BT` left-to-right), is rendered up front, and a resize of the chat window just re-picks the first that fits, for the latest `rerender_last` (3) diagrams of that chat.
+The tool's defaults turn on the fork's opt-in rendering options: `markers` (source, merge and border-arrowhead glyphs) and `layers` (`elkLayers`: flowchart nodes on ELK's layers, with a lane for each edge spanning several), which costs about 5 ms per variant for the ELK layout.
 The drawing reaches the chat through the fork's `chat_output` tool field, which the CodeCompanion extension's `success` handler calls with the row of the result line.
 
 ### Databricks servers
