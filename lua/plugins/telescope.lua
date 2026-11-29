@@ -101,7 +101,10 @@ return {
                     },
                 },
                 { '<leader>fr', function() builtins.resume() end, desc = 'Resume' },
-                { '<leader>f\\', function() termfinder.find{prompt_prefix=' '} end, desc = 'Find terminal' },
+                -- A fixed preview title: termfinder's entries carry the toggleterm id as `value`, which the grep
+                -- previewer's dynamic title would pass to `Path:new` as if it were a path, and fail.
+                { '<leader>f\\', function() termfinder.find{prompt_prefix=' ', preview_title='Terminal'} end,
+                  desc = 'Find terminal' },
             }
             wk.add{
                 mode = { 'v' },
