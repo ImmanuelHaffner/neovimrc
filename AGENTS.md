@@ -268,8 +268,11 @@ The design and its evidence are in `notes/vision-tool-design.md`.
 
 `render_mermaid` is another native tool of the `neovim` server from our MCPHub fork, enabled here by `builtin_tools.mermaid` and sitting in `autoApprove`, since it reads and changes nothing.
 It draws a Mermaid diagram into the calling chat as virtual lines below its one-line result, which CodeCompanion does not fold; the model gets only that line.
-Rendering is the globally installed npm package `beautiful-mermaid`, run by `node` in one process per call; without either the tool is not registered and MCPHub warns once.
-The library takes no width, so every spacing variant (and, for an `LR`/`RL` flowchart, a top-down redraw) is rendered up front, and a resize of the chat window just re-picks the first that fits, for the latest `rerender_last` (3) diagrams of that chat.
+Rendering is our fork `ImmanuelHaffner/beautiful-mermaid` (branch `dev`, upstream `lukilabs/beautiful-mermaid`), run by `node` in one process per call.
+It is a build-only dependency of the mcphub spec: lazy clones it and runs `npm ci && npm run build`, which needs only `npm`, and `builtin_tools.mermaid.module` points at the resulting `dist/index.js` only once it exists, so a failed build falls back to a global `npm install -g beautiful-mermaid`; with neither, the tool is not registered and MCPHub warns once.
+The fork's `package-lock.json` omits resolved URLs (`--omit-lockfile-registry-resolved`), so `npm ci` works behind the Databricks npm proxy and the public registry alike.
+Work on the renderer happens in topic branches merged into `dev`, each meant as an upstream PR; developing there needs `bun`, which runs its tests, and a rebuild takes effect on the next hub start.
+The library takes no width, so every spacing variant, and for a flowchart a redraw across its axis (`LR`/`RL` top-down, `TD`/`TB`/`BT` left-to-right), is rendered up front, and a resize of the chat window just re-picks the first that fits, for the latest `rerender_last` (3) diagrams of that chat.
 The drawing reaches the chat through the fork's `chat_output` tool field, which the CodeCompanion extension's `success` handler calls with the row of the result line.
 
 ### Databricks servers

@@ -6,6 +6,14 @@ return {
         dependencies = {
             'nvim-lua/plenary.nvim',  -- Required for Job and HTTP requests
             'Joakker/lua-json5',
+            -- The renderer of `render_mermaid`: a node library, not a plugin, so lazy only clones and builds it.
+            {
+                'ImmanuelHaffner/beautiful-mermaid',
+                branch = 'dev',
+                dev = true,
+                lazy = true,
+                build = 'npm ci --no-audit --no-fund && npm run build',
+            },
         },
         -- uncomment the following line to load hub lazily
         --cmd = 'MCPHub',  -- lazy load
@@ -24,6 +32,12 @@ return {
             -- Isolated test hubs: a probe Neovim with these set gets a hub of its own, which neither reads
             -- nor writes the files the real hub watches.  Pair with `MCPHUB_PROJECT_OVERLAY` (`project.mcp`).
             port = tonumber(vim.env.MCPHUB_PORT) or port
+
+            -- Our beautiful-mermaid fork once built; until then (or if its build failed) nil, so the tool falls
+            -- back to a global `npm install -g beautiful-mermaid` rather than not registering at all.
+            local bm = require'lazy.core.config'.plugins['beautiful-mermaid']
+            local bm_module = bm and vim.fs.joinpath(bm.dir, 'dist/index.js')
+            if not (bm_module and vim.uv.fs_stat(bm_module)) then bm_module = nil end
 
             require("mcphub").setup({
                 -- Pin an explicit port below the Linux ephemeral range (32768+) so the Arca SSH companion — which
@@ -53,7 +67,7 @@ return {
                     apply_edit = { ui = { defer = defer } },
                     edit_file = { ui = { defer = defer } },
                     view_image = { enabled = true },
-                    mermaid = { enabled = true },
+                    mermaid = { enabled = true, module = bm_module },
                     execute_command = { memory_limit = 32 * 1024 ^ 3 },  -- 32 GiB
                 },
             })
