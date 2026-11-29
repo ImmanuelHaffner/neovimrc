@@ -10,25 +10,33 @@ return {
         enabled = vim.uv.fs_stat(dir) ~= nil,
         cmd = { 'Factory' },
         -- Passed to require'factory'.setup; a task keeps what it was started with, so edits apply to new tasks only.
-        opts = {
-            -- Seconds between checks of a finished review's PR for merges and answers; false turns them off.
-            follow = { interval = 600 },
-            -- Seconds between asking what awaits me (reviews requested of me; PagerDuty incidents assigned to me,
-            -- where the MCP hub hosts its server), listed under Available; false turns it off.
-            offers = { interval = 600, sources = { 'databricks.pagerduty' } },
-            workspaces = {
-                reviews = '~/Documents/databricks/pr-reviews',
-            },
-            worktrees = {
-                universe = { reviews = '~/worktrees/universe/pr-reviews' },
-                runtime = { reviews = '~/worktrees/runtime/pr-reviews' },
-            },
-            tasks = {
-                -- `on`: steps whose agents run on an arclet of the task's own.  Only the panel and the judge right
-                -- after it gain from one: the drafter and the verifier are single short agents, and an arclet that
-                -- stopped while the task waited for me has to fetch the PR again first.
-                review = { jobs = 8, isaac = true, on = { agents = 'arclet', synthesis = 'arclet' } },
-            },
-        },
+        opts = function()
+            -- Diagrams drawn by our beautiful-mermaid fork (declared and built in `mcphub.lua`), once built; until
+            -- then nil, so the factory falls back to a global `npm install -g beautiful-mermaid`.
+            local bm = require'lazy.core.config'.plugins['beautiful-mermaid']
+            local bm_module = bm and vim.fs.joinpath(bm.dir, 'dist/index.js')
+            if not (bm_module and vim.uv.fs_stat(bm_module)) then bm_module = nil end
+            return {
+                -- Seconds between checks of a finished review's PR for merges and answers; false turns them off.
+                follow = { interval = 600 },
+                -- Seconds between asking what awaits me (reviews requested of me; PagerDuty incidents assigned to me,
+                -- where the MCP hub hosts its server), listed under Available; false turns it off.
+                offers = { interval = 600, sources = { 'databricks.pagerduty' } },
+                workspaces = {
+                    reviews = '~/Documents/databricks/pr-reviews',
+                },
+                worktrees = {
+                    universe = { reviews = '~/worktrees/universe/pr-reviews' },
+                    runtime = { reviews = '~/worktrees/runtime/pr-reviews' },
+                },
+                tasks = {
+                    -- `on`: steps whose agents run on an arclet of the task's own.  Only the panel and the judge right
+                    -- after it gain from one: the drafter and the verifier are single short agents, and an arclet that
+                    -- stopped while the task waited for me has to fetch the PR again first.
+                    review = { jobs = 8, isaac = true, on = { agents = 'arclet', synthesis = 'arclet' } },
+                },
+                mermaid = { module = bm_module },
+            }
+        end,
     },
 }
