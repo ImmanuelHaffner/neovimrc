@@ -4,7 +4,7 @@
   "DoxygenToolkit.vim": { "branch": "master", "commit": "afd8663d36d2ec19d26befdb10e89e912d26bbd3" },
   "NeoSolarized": { "branch": "master", "commit": "b94b1a9ad51e2de015266f10fdc6e142f97bd617" },
   "asyncrun.vim": { "branch": "master", "commit": "98d3c0fdeb983f0ef62fe3a49da440f6d2c045ce" },
-  "beautiful-mermaid": { "branch": "dev", "commit": "4f77b1dffcb836854eef6899649ab299fa2a0d5c" },
+  "beautiful-mermaid": { "branch": "dev", "commit": "eaf4274c55ed0fbc4002022c74a3a38c2065357c" },
   "before.nvim": { "branch": "master", "commit": "187bafe2792a82d53cdb632971e4113cd703ac53" },
   "bufferline.nvim": { "branch": "main", "commit": "655133c3b4c3e5e05ec549b9f8cc2894ac6f51b3" },
   "cc-db-aigateway.nvim": { "branch": "dev", "commit": "45cc3bd082b4d50c4e71100b454c72b7696c2022" },
