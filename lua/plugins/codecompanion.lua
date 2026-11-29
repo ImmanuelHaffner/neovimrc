@@ -140,6 +140,8 @@ return {
             local claude = require'claude_plugins'
             local claude_plugins = claude.plugins()
 
+            local function n(lhs) return { modes = { n = lhs } } end
+
             local cc = require'codecompanion'
             cc.setup{
                 adapters = {
@@ -165,7 +167,32 @@ return {
                 interactions = {
                     chat = {
                         adapter = get_default_adapter(),
+                        -- The defaults sit on `g*`, `{`/`}`, `q`, `?` and `gR`, all of which shadow native
+                        -- commands; move every chat action under the local leader instead. A table holding
+                        -- only `modes` deep-merges into the default, keeping its callback and description.
                         keymaps = {
+                            -- Truncating the whole chat is destructive and never wanted.
+                            clear = false,
+                            options = n'<LocalLeader>?',
+                            stop = n'<LocalLeader>q',
+                            regenerate = n'<LocalLeader>r',
+                            rules = n'<LocalLeader>R',
+                            _btw = n'<LocalLeader>b',
+                            change_adapter = n'<LocalLeader>a',
+                            change_effort = n'<LocalLeader>e',
+                            system_prompt = n'<LocalLeader>s',
+                            debug = n'<LocalLeader>d',
+                            codeblock = n'<LocalLeader>c',
+                            yank_code = n'<LocalLeader>y',
+                            fold_code = n'<LocalLeader>z',
+                            goto_file_under_cursor = n'<LocalLeader>o',
+                            copilot_stats = n'<LocalLeader>S',
+                            sync_all = n'<LocalLeader>wa',
+                            sync_diff = n'<LocalLeader>wd',
+                            yolo_mode = n'<LocalLeader>ty',
+                            clear_approvals = n'<LocalLeader>tx',
+                            next_chat = n']C',
+                            previous_chat = n'[C',
                             close = {
                                 modes = {
                                     n = '<C-c>',
@@ -512,6 +539,18 @@ Don't announce tool names to the user (say "I'll edit the file", not "I'll use t
             }
 
             local cc_group = vim.api.nvim_create_augroup('CodeCompanionHooks', {})
+
+            vim.api.nvim_create_autocmd('FileType', {
+                group = cc_group,
+                pattern = 'codecompanion',
+                callback = function(args)
+                    wk.add{
+                        buffer = args.buf,
+                        { '<LocalLeader>w', group = 'Sync context' },
+                        { '<LocalLeader>t', group = 'Tool approvals' },
+                    }
+                end,
+            })
 
             -- Remember the chat window's arrangement across an interval where it has no window.
             --
