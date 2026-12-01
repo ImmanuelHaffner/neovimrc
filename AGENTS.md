@@ -66,6 +66,7 @@ This rule covers all `.md` files in this repo, including `AGENTS.md`, `README*`,
 │   ├── keymap.lua           # Key mappings
 │   ├── lsp.lua              # LSP configuration
 │   ├── autocmd.lua          # Autocommands
+│   ├── desktop_notify.lua   # Desktop notifications through the Arca Client `notify-send` bridge
 │   ├── functions.lua        # Custom utility functions
 │   ├── utils.lua            # Helper utilities
 │   ├── project.lua          # `.project.lua` loader (project-local config, bounded root search)

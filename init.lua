@@ -58,6 +58,9 @@ require'functions'.setup()
 -- Install our autocmds
 require'autocmd'.setup()
 
+-- Desktop notifications through the Arca Client bridge
+require'desktop_notify'.setup()
+
 -- UI settings
 vim.api.nvim_create_autocmd('UIEnter', {
     callback = function()
