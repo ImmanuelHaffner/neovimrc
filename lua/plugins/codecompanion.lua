@@ -828,6 +828,24 @@ Don't announce tool names to the user (say "I'll edit the file", not "I'll use t
                 desc = 'Re-enable TS and Markdown rendering after CodeCompanion streaming',
             })
 
+            -- Tell the desktop when a chat needs attention while Neovim is in the background
+            vim.api.nvim_create_autocmd('User', {
+                pattern = { 'CodeCompanionToolApprovalRequested', 'CodeCompanionChatDone' },
+                group = cc_group,
+                callback = function(args)
+                    local data = args.data or {}
+                    local bufnr = data.bufnr
+                    local chat = bufnr and vim.api.nvim_buf_is_valid(bufnr)
+                        and vim.fn.fnamemodify(vim.api.nvim_buf_get_name(bufnr), ':t') or ''
+                    if args.match == 'CodeCompanionToolApprovalRequested' then
+                        require'desktop_notify'.send('Neovim: approve ' .. (data.name or 'tool'), chat)
+                    else
+                        require'desktop_notify'.send('Neovim: reply finished', chat)
+                    end
+                end,
+                desc = 'Desktop notification for pending tool approvals and finished replies',
+            })
+
             -- Disable rendering during insert mode to prevent per-keystroke lag.  Treesitter always
             -- needs this; whether the Markdown renderer does depends on which one is active.
             -- markview's TextChangedI autocmd fires on every keystroke even with modes={'n'}, because
