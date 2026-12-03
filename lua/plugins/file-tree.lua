@@ -46,6 +46,18 @@ local function preview_node(node)
     if node and node.type == 'file' then preview(node.path) end
 end
 
+local home = vim.uv.os_homedir()
+local large_repo_prefixes = { home .. '/universe/', home .. '/runtime/', home .. '/worktrees/' }
+
+--- Whether the git worktree at `root` is one of the Databricks monorepos or their worktrees.
+--- @param root string
+local function is_large_repo(root)
+    for _, prefix in ipairs(large_repo_prefixes) do
+        if vim.startswith(root .. '/', prefix) then return true end
+    end
+    return false
+end
+
 
 return {
     {
@@ -61,23 +73,30 @@ return {
         config = function()
             local neotree = require'neo-tree'
             neotree.setup{
-                -- Git status annotations (added / modified / untracked / staged marks and
-                -- git-status colours on filenames) are genuinely useful, so we keep them ON
-                -- — explicitly, so it's a deliberate choice rather than an inherited default.
+                -- Git status marks on files are worth their cost in most repositories, so they stay on.
                 --
-                -- Performance: with this enabled, neo-tree runs `git status` against the whole
-                -- worktree root on every filesystem navigate/refresh. On very large monorepos
-                -- (e.g. Databricks `universe`, ~17M LOC) that repo-wide status is the dominant
-                -- cost. Two things keep it tolerable:
-                --   * `filesystem.async_directory_scan = 'always'` (below) keeps the directory
-                --     *scan* off the UI thread, so opening/revealing never freezes the editor.
-                --   * `git_status_async = true` (neo-tree default) batches status processing
-                --     (batch_size 1000, batch_delay 10ms, max_lines 10000) so it never blocks.
-                -- Escape hatches if a repo ever becomes painful:
-                --   * `git_status_scope_to_path = true` — scope status to the browsed dir, or
-                --   * `enable_git_status = false`       — drop tree annotations and read git
-                --     state on demand via the Git source (`:Neotree git_status`).
+                -- In very large repositories (Universe: 1.8 M tracked files, 495 k directories) neo-tree's status
+                -- command is the problem: it passes `--ignored=traditional`, which bypasses Git's untracked cache and
+                -- takes 12–18 s there instead of 3 s.
+                --   * The `filesystem` source runs it asynchronously, on opening a worktree and after every write.
+                --   * The `buffers` and `git_status` sources run it synchronously (`vim.fn.system`), freezing the UI
+                --     for as long: about 22 s measured in Universe.
+                --   * Opening a worktree also runs `git ls-files --others --ignored` (11–21 s) asynchronously, twice.
+                -- The `before_git_status` handler below drops `--ignored` in the large repositories, so a refresh costs
+                -- the cached ~3 s; ignored files there keep only the marks that first-open scan gives them.
+                -- `git_status_scope_to_path` does not help: it scopes only when the tree is not at the worktree root.
                 enable_git_status = true,
+                event_handlers = {
+                    {
+                        event = 'before_git_status',
+                        handler = function(args)
+                            if not is_large_repo(args.git_root) then return end
+                            for i, arg in ipairs(args.status_args) do
+                                if arg == '--ignored=traditional' then args.status_args[i] = '--ignored=no' end
+                            end
+                        end,
+                    },
+                },
                 filesystem = {
                     async_directory_scan = 'always',  -- never scan synchronously → no UI freeze on huge dirs
                     cwd_target = {

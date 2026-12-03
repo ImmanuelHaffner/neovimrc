@@ -27,6 +27,9 @@ return {
                 prompt = '󰱼 ',
                 title = 'FFFiles',
                 max_results = 100,
+                -- The plugin defaults to indexing `$HOME` too; a Neovim started in `~` then indexed 12 M files, holding
+                -- 650 MB and 13 minutes of background CPU, and tried to place 3 M inotify watches over three hours.
+                enable_home_dir_scanning = false,
                 layout = {
                     -- Same 0.8 fractions our nvu.layout adaptive extents default to.
                     height = 0.8,
