@@ -174,6 +174,15 @@ Two consequences worth knowing before editing that seam:
 - **`db.setup(db_opts)` must run before the ladder.** `get_default_adapter()` is evaluated while the argument to `cc.setup()` is still being built, hence before CodeCompanion loads extensions — so without that explicit call the ladder would read the plugin's pristine defaults and could name an adapter the extension never registers.
 - **Adapter behaviour is debugged in the plugin, not here.** If a model 400s, the capability matrix (thinking shape, accepted `output_config.effort` values, prompt-cache support, output ceiling) is in that repository's README and `config.models.capabilities`. None of it is discoverable from the API, and every mismatch is a hard 400 rather than an ignored field.
 
+### Statusline
+
+Two statuslines exist while seamline.nvim is being tested as galaxyline's replacement, and `NVIM_STATUSLINE` picks one at startup: `NVIM_STATUSLINE=seamline nvim` draws seamline, anything else draws galaxyline.
+The choice cannot change in a running session, because galaxyline cannot be torn down.
+
+- `lua/plugins/galaxyline.lua` and `lua/plugins/seamline.lua` gate their specs on `require'statusline'.impl()` with `cond`, never `enabled`, so `:Lazy clean` keeps both installed.
+- `lua/statusline/seamline.lua` builds the seamline line; `tests/test_statusline.lua` draws it in a child.
+- Code outside the statusline refreshes it through `require'statusline'`, `refresh(segment)` and `clear_search()`, rather than through either plugin.
+- lsp-status registers its `$/progress` handler only under galaxyline, since it replaces the handler `vim.lsp.status()` and seamline's `lsp` segment rely on.
 
 ### Lua Style
 - Maximum line width: 120 columns

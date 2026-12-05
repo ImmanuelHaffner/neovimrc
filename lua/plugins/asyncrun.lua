@@ -1,7 +1,7 @@
 return {
     { 'skywind3000/asyncrun.vim',
         config = function()
-            vim.g.asyncrun_exit = [[silent lua require'galaxyline'.load_galaxyline()]]
+            vim.g.asyncrun_exit = [[silent lua require'statusline'.refresh'asyncrun']]
         end,
         keys = {
             -- { '<F5>', '<cmd>AsyncRun -program=make<cr>', desc = 'Make' },

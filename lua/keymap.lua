@@ -8,12 +8,8 @@ function M.zen()
     local has_notify, notify = pcall(require, 'notify')
     if has_notify then notify.dismiss() end
 
-    -- Hide search from galaxyline
-    local has_gl, gl = pcall(require, 'galaxyline')
-    if has_gl then
-        gl._mysection.search_active = false
-        gl.load_galaxyline()  -- force redraw
-    end
+    -- Hide the search count from the statusline
+    require'statusline'.clear_search()
 
     -- Close all Noice windows
     local curr_tab = vim.api.nvim_get_current_tabpage()

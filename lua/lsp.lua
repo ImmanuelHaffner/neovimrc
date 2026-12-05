@@ -71,7 +71,11 @@ function M.setup()
     local navic = require'nvim-navic'
     local wk = require'which-key'
 
-    lsp_status.register_progress()
+    -- lsp-status replaces Neovim's `$/progress` handler, which `vim.lsp.status()` and `LspProgress` rely on; only
+    -- the galaxyline statusline reads progress through lsp-status.
+    if require'statusline'.impl() == 'galaxyline' then
+        lsp_status.register_progress()
+    end
 
     -- Only log errors by default to avoid log file growing too quickly.
     vim.lsp.log.set_level'error'
