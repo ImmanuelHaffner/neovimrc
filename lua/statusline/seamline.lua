@@ -1,5 +1,5 @@
 -- The statusline drawn with seamline.nvim, modelled on the galaxyline one in `lua/plugins/galaxyline.lua`: the same
--- segments, colours and icons, with seamline's transitions where galaxyline drew separators by hand.
+-- segments, colours, icons and separators.
 
 local M = {}
 
@@ -14,7 +14,13 @@ local ICON = {
     cursor = '\u{f245}',
     non_ascii = '\u{f05ca}',
     crumb = '\u{e0b1}',
+    -- The dark bar closing the working directory.
+    bar = '\u{2590}',
 }
+
+--- The half circle closing the LSP status and the breadcrumb, and the slant opening the AsyncRun status.
+local HALF_CIRCLE = { { '\u{e0b4}', ink = 'left' } }
+local SLANT = { { '\u{e0ba}', ink = 'right' } }
 
 --- Modes that show the pending command; Visual is left out because `%S` flickers there.
 local SHOWCMD_MODES = {
@@ -114,7 +120,10 @@ function M.segments()
             priority = 65,
         },
         cwd = S.cwd{
-            fit = function(path, ctx, width) return ' ' .. ICON.cwd .. cwd.fit(path, ctx, width - 2) end,
+            -- The bar is a third colour, so it is part of the segment rather than a transition.
+            fit = function(path, ctx, width)
+                return { ' ' .. ICON.cwd .. cwd.fit(path, ctx, width - 2):sub(1, -2), { ICON.bar, fg = c.bg } }
+            end,
             hl = { fg = c.gray, bg = c.light_red, bold = true },
             priority = 90,
             shrink = 30,
@@ -154,7 +163,7 @@ function M.segments()
             hl = { fg = c.fg, bg = c.dark_red },
             priority = 85,
         },
-        lsp = S.lsp{ hl = { fg = c.fg, bg = c.gray3 }, priority = 40 },
+        lsp = S.lsp{ hl = { fg = c.fg, bg = c.gray3 }, transition = HALF_CIRCLE, priority = 40 },
         navic = {
             on = { 'CursorMoved', 'CursorMovedI', 'CursorHold', 'BufEnter', 'InsertLeave', 'LspAttach' },
             provider = function(ctx)
@@ -175,6 +184,7 @@ function M.segments()
                 return crumbs(items, #items, styles, c.gray)
             end,
             hl = { fg = c.fg, bg = c.gray3 },
+            transition = HALF_CIRCLE,
             priority = 35,
         },
         git = S.git{
@@ -193,6 +203,7 @@ function M.segments()
             end,
             render = function(status) return ' ' .. ICON.asyncrun .. ' ' .. status .. ' ' end,
             hl = { fg = c.gray, bg = c.red2 },
+            transition = SLANT,
             priority = 75,
         },
         search = {
@@ -260,7 +271,7 @@ function M.segments()
                 if v.lines then text = (' %s %dL,%dC'):format(ICON.selection, v.lines, v.chars) end
                 text = text .. (' %s %d,%d'):format(ICON.cursor, v.line, v.col)
                 if v.col ~= v.byte then text = text .. ' (B' .. v.byte .. ')' end
-                return text .. ' '
+                return text
             end,
             hl = { fg = c.gray, bg = c.purple3 },
             priority = 95,
@@ -275,7 +286,8 @@ function M.segments()
                 if line == total then return 'Bot' end
                 return math.floor(line / total * 100) .. '%'
             end,
-            render = function(p) return ' ' .. p .. ' ' end,
+            -- The diagonal touches the text on both sides.
+            render = function(p) return p .. ' ' end,
             hl = { fg = c.gray, bg = c.blue },
             -- The centred diagonal galaxyline drew before the percentage.
             transition = { { '\u{1fb9e}', ink = 'right' }, { '\u{1fb9c}', ink = 'left' } },
@@ -289,11 +301,8 @@ function M.opts()
     local c = require'theme'.colors()
     return {
         fill = c.gray,
-        -- Half circles on the left, slants on the right; neighbours with equal backgrounds join without a cell.
-        transitions = {
-            left = { { '\u{e0b4}', ink = 'left' } },
-            right = { { '\u{e0ba}', ink = 'right' } },
-        },
+        -- Neighbours meet without a glyph, except where a segment sets its own transition.
+        transitions = { left = {}, right = {} },
         segments = M.segments(),
         lines = {
             {
