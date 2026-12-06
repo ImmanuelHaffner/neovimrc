@@ -8,8 +8,9 @@ function M.zen()
     local has_notify, notify = pcall(require, 'notify')
     if has_notify then notify.dismiss() end
 
-    -- Hide the search count from the statusline
-    require'statusline'.clear_search()
+    -- Hide the search count from the statusline; seamline raises when it is not set up.
+    vim.g.statusline_search_active = false
+    pcall(function() require'seamline'.invalidate'search' end)
 
     -- Close all Noice windows
     local curr_tab = vim.api.nvim_get_current_tabpage()

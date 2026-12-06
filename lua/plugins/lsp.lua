@@ -37,18 +37,6 @@ return {
         end,
     },
     { 'williamboman/mason-lspconfig.nvim', dependencies = { 'williamboman/mason.nvim' } },
-    { 'nvim-lua/lsp-status.nvim',
-        config = function()
-            local lsp_status = require'lsp-status'
-            lsp_status.config{
-                diagnostics = false,
-                show_filename = false,
-                status_symbol = '',
-                current_function = false,  -- we use navic for that
-                spinner_frames = { '⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧' },
-            }
-        end
-    },
     {
         'scalameta/nvim-metals',
         dependencies = {

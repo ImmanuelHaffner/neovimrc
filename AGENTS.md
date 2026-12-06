@@ -176,13 +176,14 @@ Two consequences worth knowing before editing that seam:
 
 ### Statusline
 
-seamline.nvim draws the statusline; galaxyline, the line it replaces, stays available until it is removed, and `NVIM_STATUSLINE` picks one at startup: `NVIM_STATUSLINE=galaxyline nvim` draws galaxyline, anything else draws seamline.
-The choice cannot change in a running session, because galaxyline cannot be torn down.
+seamline.nvim draws the statusline.
+galaxyline, the line it replaced, stays in `lua/plugins/galaxyline.lua` for reference until the migration is complete, with `cond = false`: `cond`, not `enabled`, so `:Lazy clean` keeps its checkout and that of lsp-status, its source of LSP progress.
+lsp-status must not load beside seamline, because it replaces the `$/progress` handler that `vim.lsp.status()` and seamline's `lsp` segment rely on.
 
-- `lua/plugins/galaxyline.lua` and `lua/plugins/seamline.lua` gate their specs on `require'statusline'.impl()` with `cond`, never `enabled`, so `:Lazy clean` keeps both installed.
-- `lua/statusline/seamline.lua` builds the seamline line; `tests/test_statusline.lua` draws it in a child.
-- Code outside the statusline refreshes it through `require'statusline'`, `refresh(segment)` and `clear_search()`, rather than through either plugin.
-- lsp-status registers its `$/progress` handler only under galaxyline, since it replaces the handler `vim.lsp.status()` and seamline's `lsp` segment rely on.
+- `lua/plugins/seamline.lua` holds the plugin spec and the line it draws; `tests/test_statusline.lua` loads that spec and calls its `config()` in a child.
+  Lazy imports the file before seamline is on the runtime path, so everything requiring seamline or the theme runs inside `config`.
+- Code outside the statusline refreshes a segment with `require'seamline'.invalidate(name)`, wrapped in `pcall` since it raises before seamline is set up.
+  The search count shows only while `vim.g.statusline_search_active` is true, which a `/` or `?` prompt sets and `zen()` clears.
 
 ### Lua Style
 - Maximum line width: 120 columns

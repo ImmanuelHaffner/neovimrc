@@ -1,7 +1,8 @@
 return {
     { 'skywind3000/asyncrun.vim',
         config = function()
-            vim.g.asyncrun_exit = [[silent lua require'statusline'.refresh'asyncrun']]
+            -- Refreshes the statusline's AsyncRun status; seamline raises when it is not set up.
+            vim.g.asyncrun_exit = [[silent lua pcall(function() require'seamline'.invalidate'asyncrun' end)]]
         end,
         keys = {
             -- { '<F5>', '<cmd>AsyncRun -program=make<cr>', desc = 'Make' },

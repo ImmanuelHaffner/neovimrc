@@ -90,11 +90,27 @@ end
 return {
     {
         'glepnir/galaxyline.nvim',
-        -- Drawn only when Neovim starts with `NVIM_STATUSLINE=galaxyline`; see `lua/statusline/init.lua`.
-        cond = function() return require'statusline'.impl() == 'galaxyline' end,
+        -- The statusline seamline.nvim replaced, kept for reference until the migration is complete but never loaded.
+        -- `cond`, not `enabled`: lazy treats a disabled plugin as unused, so `:Lazy clean` would delete its checkout.
+        cond = false,
         dependencies = {
             'SmiteshP/nvim-navic',
-            'nvim-lua/lsp-status.nvim',
+            {
+                -- galaxyline's source of LSP progress. lsp-status replaces Neovim's `$/progress` handler, which
+                -- `vim.lsp.status()` and seamline's `lsp` segment rely on, so it loads only with galaxyline.
+                'nvim-lua/lsp-status.nvim',
+                config = function()
+                    local lsp_status = require'lsp-status'
+                    lsp_status.config{
+                        diagnostics = false,
+                        show_filename = false,
+                        status_symbol = '',
+                        current_function = false,  -- we use navic for that
+                        spinner_frames = { '⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧' },
+                    }
+                    lsp_status.register_progress()
+                end,
+            },
         },
         branch = 'main',
         config = function()

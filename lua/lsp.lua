@@ -67,15 +67,8 @@ local function setup_metals()
 end
 
 function M.setup()
-    local lsp_status = require'lsp-status'
     local navic = require'nvim-navic'
     local wk = require'which-key'
-
-    -- lsp-status replaces Neovim's `$/progress` handler, which `vim.lsp.status()` and `LspProgress` rely on; only
-    -- the galaxyline statusline reads progress through lsp-status.
-    if require'statusline'.impl() == 'galaxyline' then
-        lsp_status.register_progress()
-    end
 
     -- Only log errors by default to avoid log file growing too quickly.
     vim.lsp.log.set_level'error'
@@ -83,10 +76,7 @@ function M.setup()
     -- Global LSP configuration (applied to all servers)
     vim.lsp.config('*', {
         -- Set default capabilities for all servers
-        capabilities = vim.tbl_extend('keep',
-            require'cmp_nvim_lsp'.default_capabilities(),
-            lsp_status.capabilities
-        ),
+        capabilities = require'cmp_nvim_lsp'.default_capabilities(),
         -- Common root markers
         root_markers = { '.git' },
     })
@@ -165,7 +155,6 @@ function M.setup()
                 },
             }
 
-            lsp_status.on_attach(client)
             if client.server_capabilities.documentSymbolProvider then
                 navic.attach(client, bufnr)
             end
@@ -189,7 +178,6 @@ function M.setup()
         filetypes = { 'c', 'cpp', 'objc', 'objcpp', 'cuda', 'proto', 'yacc', 'lex' },
         root_markers = { 'compile_commands.json', 'compile_flags.txt', '.clangd', '.git' },
         init_options = {
-            clangdFileStatus = true,
             fallbackFlags = {
                 '-std=c++20',
                 '-W',
@@ -197,7 +185,6 @@ function M.setup()
                 '-pedantic',
             },
         },
-        handlers = lsp_status.extensions.clangd.setup(),
         -- Deliberately no `on_attach` here: the global setup lives in the `LspAttach`
         -- autocmd above, and leaving this key unset lets nvim-lspconfig's own clangd
         -- `on_attach` register its buffer-local `LspClangdSwitchSourceHeader` and
