@@ -25,15 +25,14 @@ local ICON = {
     bar = '\u{2590}',
 }
 
---- The half circle closing the LSP status and the breadcrumb, and the slant opening the AsyncRun status.
+--- The half circle closing the LSP status and the breadcrumb, the one opening the git branch, and the slant opening
+--- the AsyncRun status.
 local HALF_CIRCLE = { { '\u{e0b4}', ink = 'left' } }
+local HALF_CIRCLE_OPEN = { { '\u{e0b6}', ink = 'right' } }
 local SLANT = { { '\u{e0ba}', ink = 'right' } }
 
---- Modes that show the pending command; Visual is left out because `%S` flickers there.
-local SHOWCMD_MODES = {
-    INSERT = true, COMMAND = true, REPLACE = true, SELECT = true, ['S-LINE'] = true, ['S-BLOCK'] = true,
-    PROMPT = true, SHELL = true, OPERATOR = true,
-}
+--- Modes that never show the pending command: in Visual `%S` holds the selection size, which `cursor` shows already.
+local SHOWCMD_HIDDEN = { VISUAL = true, ['V-LINE'] = true, ['V-BLOCK'] = true, TERMINAL = true }
 
 --- Breadcrumb icon colours, by the icon navic gives each kind of symbol.
 local function crumb_styles(c)
@@ -63,6 +62,40 @@ local function remote_host()
     end
     if port then return host .. ':' .. port end
     return Utils.is_ssh_connection() and host .. '(SSH)' or host
+end
+
+--- The branch, its divergence from upstream and the counts of changes, from one asynchronous `git status`. Untracked
+--- files are left out, since walking for them takes seconds in the large Databricks checkouts.
+local function git_status(ctx, done)
+    if vim.fn.isdirectory(ctx.cwd) == 0 then return done(nil) end
+    local cmd = { 'git', '--no-optional-locks', 'status', '--porcelain=v2', '--branch', '--untracked-files=no' }
+    local ok, proc = pcall(vim.system, cmd, { cwd = ctx.cwd, text = true }, function(r)
+        -- Outside a repository.
+        if r.code ~= 0 then return done(nil) end
+        local s = { ahead = 0, behind = 0, staged = 0, unstaged = 0, conflicts = 0 }
+        local oid
+        for line in r.stdout:gmatch'[^\n]+' do
+            local key, val = line:match'^# branch%.(%S+) (.*)$'
+            if key == 'oid' then
+                oid = val
+            elseif key == 'head' then
+                s.head = val
+            elseif key == 'ab' then
+                local a, b = val:match'^%+(%d+) %-(%d+)$'
+                if a then s.ahead, s.behind = tonumber(a), tonumber(b) end
+            elseif line:match'^u ' then
+                s.conflicts = s.conflicts + 1
+            else
+                local x, y = line:match'^[12] (.)(.)'
+                if x and x ~= '.' then s.staged = s.staged + 1 end
+                if y and y ~= '.' then s.unstaged = s.unstaged + 1 end
+            end
+        end
+        if s.head == '(detached)' then s.head = 'HEAD detached at ' .. (oid or ''):sub(1, 7) end
+        done(s)
+    end)
+    if not ok then return done(nil, proc) end
+    return { kill = function() proc:kill(15) end }
 end
 
 -- Buffer oddities by buffer, `{ tick, trailing_ws, mixed_indent, non_ascii }`. `search()` reads only the current
@@ -114,21 +147,23 @@ local function segments()
     local Utils = require'utils'
     local c = require'theme'.colors()
     local styles = crumb_styles(c)
-    local cwd = S.cwd()
 
     return {
         remote = {
             scope = 'global',
             on = {},
             provider = remote_host,
-            render = function(host) return ' ' .. ICON.remote .. ' ' .. host .. ' ' end,
+            -- No trailing space: the working directory, which always outlasts this segment, opens with one.
+            render = function(host) return ' ' .. ICON.remote .. ' ' .. host end,
             hl = { fg = c.gray, bg = c.light_red, bold = true },
             priority = 65,
         },
         cwd = S.cwd{
             -- The bar is a third colour, so it is part of the segment rather than a transition.
-            fit = function(path, ctx, width)
-                return { ' ' .. ICON.cwd .. cwd.fit(path, ctx, width - 2):sub(1, -2), { ICON.bar, fg = c.bg } }
+            fit = function(path, _, width)
+                -- Four cells are the spaces, the icon and the bar.
+                local short = Utils.shorten_absolute_path(path, width - 4)
+                return { ' ' .. ICON.cwd .. ' ' .. short, { ICON.bar, fg = c.bg } }
             end,
             hl = { fg = c.gray, bg = c.light_red, bold = true },
             priority = 90,
@@ -153,19 +188,30 @@ local function segments()
             priority = 100,
         },
         showcmd = {
-            scope = 'global',
-            on = 'ModeChanged',
-            width = 8,
-            provider = function()
+            -- Volatile: no event fires as a count or an operator is typed, but Neovim redraws the statusline whenever
+            -- `%S` changes. Read as text rather than passed through raw, it needs no slot and takes only its width.
+            scope = 'win',
+            provider = function(ctx)
+                if ctx.win ~= vim.api.nvim_get_current_win() then return nil end
                 local color, name = unpack(Utils.get_vim_mode_info())
-                return SHOWCMD_MODES[name] and color or nil
+                if SHOWCMD_HIDDEN[name] then return nil end
+                local text = vim.api.nvim_eval_statusline('%S', {}).str
+                return text ~= '' and { text = text, color = color } or nil
             end,
-            render = function() return { { raw = '%S' } } end,
-            hl = function(color) return { fg = c.gray, bg = color, bold = true } end,
+            render = function(v) return v.text .. ' ' end,
+            hl = function(v) return { fg = c.gray, bg = v and v.color, bold = true } end,
             priority = 95,
         },
         macro = S.macro{
-            render = function(reg) return '  ' .. ICON.macro .. ' recording @' .. reg .. ' ' end,
+            -- A pill. Its caps are chunks on the fill rather than a transition, because a segment's one `transition`
+            -- is drawn at both boundaries of a centre segment.
+            render = function(reg)
+                return {
+                    { '\u{e0b6}', fg = c.dark_red, bg = c.gray },
+                    ' ' .. ICON.macro .. ' recording @' .. reg .. ' ',
+                    { '\u{e0b4}', fg = c.dark_red, bg = c.gray },
+                }
+            end,
             hl = { fg = c.fg, bg = c.dark_red },
             priority = 85,
         },
@@ -194,9 +240,32 @@ local function segments()
             priority = 35,
         },
         git = S.git{
-            icon = ICON.git,
-            on = { 'DirChanged', 'FocusGained', 'BufWritePost', 'SessionLoadPost', { 'User', pattern = 'GitHead' } },
-            hl = { fg = c.light_orange, bg = c.gray },
+            -- `GitSignsChanged`: gitsigns staged or reset a hunk.
+            on = {
+                'DirChanged', 'FocusGained', 'BufWritePost', 'SessionLoadPost',
+                { 'User', pattern = { 'GitHead', 'GitSignsChanged' } },
+            },
+            provider = git_status,
+            -- The symbols of the powerlevel10k prompt: ahead, behind, staged, unstaged, conflicted.
+            render = function(s)
+                local head = ' ' .. ICON.git .. ' ' .. s.head .. ' '
+                local counts = {}
+                local function add(n, symbol, fg)
+                    if n > 0 then counts[#counts + 1] = { symbol .. n .. ' ', fg = fg } end
+                end
+                add(s.ahead, '⇡', c.cyan2)
+                add(s.behind, '⇣', c.cyan2)
+                add(s.staged, '+', c.green)
+                add(s.unstaged, '!', c.yellow)
+                add(s.conflicts, '~', c.red)
+                local variants = {}
+                if #counts > 0 then variants[1] = { head, unpack(counts) } end
+                variants[#variants + 1] = head
+                variants[#variants + 1] = ' ' .. ICON.git .. ' '
+                return { variants = variants }
+            end,
+            hl = { fg = c.light_orange, bg = c.gray3 },
+            transition = HALF_CIRCLE_OPEN,
             priority = 50,
             shrink = 20,
         },
@@ -230,7 +299,9 @@ local function segments()
                 return { current = info.current, total = info.total, incomplete = info.incomplete }
             end,
             render = function(s)
-                local text = (' %s %d/%d '):format(ICON.search, s.current, s.total)
+                -- Both numbers take the total's digits, so stepping through the matches keeps the width.
+                local digits = #tostring(s.total)
+                local text = (' %s %' .. digits .. 'd/%d '):format(ICON.search, s.current, s.total)
                 if s.incomplete == 1 then
                     text = text .. '⏳'
                 elseif s.incomplete == 2 then
@@ -254,7 +325,7 @@ local function segments()
                 return #parts > 0 and parts or nil
             end,
             render = function(parts) return '  ' .. table.concat(parts, ' ') .. '  ' end,
-            hl = { fg = c.yellow, bg = c.gray3, bold = true },
+            hl = { fg = c.yellow, bg = c.visual, bold = true },
             priority = 45,
         },
         cursor = {
@@ -315,11 +386,13 @@ local function opts()
         lines = {
             {
                 when = function(ctx) return ctx.filetype:match'^neo%-tree' ~= nil end,
-                left = { 'remote', 'cwd', 'mode', 'showcmd', 'macro' },
+                left = { 'remote', 'cwd', 'mode', 'showcmd' },
+                center = { 'macro' },
                 right = { 'git', 'asyncrun', 'search' },
             },
             {
-                left = { 'remote', 'cwd', 'mode', 'showcmd', 'macro', 'lsp', 'navic' },
+                left = { 'remote', 'cwd', 'mode', 'showcmd', 'lsp', 'navic' },
+                center = { 'macro' },
                 right = { 'git', 'asyncrun', 'search', 'oddities', 'cursor', 'percent' },
             },
         },
