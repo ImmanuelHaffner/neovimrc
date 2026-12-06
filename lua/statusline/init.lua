@@ -1,13 +1,13 @@
 -- Which statusline this session draws, and the hooks other modules use to refresh it, whichever it is.
 --
--- `NVIM_STATUSLINE=seamline nvim` draws the seamline.nvim line of `statusline.seamline`; any other value, or none,
--- the galaxyline one. The choice is made once, at startup: galaxyline cannot be torn down in a running session.
+-- seamline.nvim draws the line of `statusline.seamline`; `NVIM_STATUSLINE=galaxyline nvim` draws the galaxyline one
+-- instead. The choice is made once, at startup: galaxyline cannot be torn down in a running session.
 
 local M = {}
 
 ---@return 'seamline'|'galaxyline'
 function M.impl()
-    return vim.env.NVIM_STATUSLINE == 'seamline' and 'seamline' or 'galaxyline'
+    return vim.env.NVIM_STATUSLINE == 'galaxyline' and 'galaxyline' or 'seamline'
 end
 
 --- Whether a search was started with `/` or `?` and not dismissed since; the search count shows only then.

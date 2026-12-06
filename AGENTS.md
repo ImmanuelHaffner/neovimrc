@@ -176,7 +176,7 @@ Two consequences worth knowing before editing that seam:
 
 ### Statusline
 
-Two statuslines exist while seamline.nvim is being tested as galaxyline's replacement, and `NVIM_STATUSLINE` picks one at startup: `NVIM_STATUSLINE=seamline nvim` draws seamline, anything else draws galaxyline.
+seamline.nvim draws the statusline; galaxyline, the line it replaces, stays available until it is removed, and `NVIM_STATUSLINE` picks one at startup: `NVIM_STATUSLINE=galaxyline nvim` draws galaxyline, anything else draws seamline.
 The choice cannot change in a running session, because galaxyline cannot be torn down.
 
 - `lua/plugins/galaxyline.lua` and `lua/plugins/seamline.lua` gate their specs on `require'statusline'.impl()` with `cond`, never `enabled`, so `:Lazy clean` keeps both installed.

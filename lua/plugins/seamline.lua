@@ -1,6 +1,6 @@
 return {
     {
-        -- Our own statusline, designed to replace galaxyline: drawn when Neovim starts with `NVIM_STATUSLINE=seamline`.
+        -- Our own statusline, replacing galaxyline: drawn unless Neovim starts with `NVIM_STATUSLINE=galaxyline`.
         'ImmanuelHaffner/seamline.nvim',
         dev = true,
         -- `cond`, not `enabled`: lazy treats a disabled plugin as unused, so `:Lazy clean` would delete the working

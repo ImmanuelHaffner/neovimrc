@@ -15,7 +15,7 @@ local T = MiniTest.new_set{
                 for _, plugin in ipairs{ 'seamline.nvim', 'nvu.nvim', 'nvim-navic' } do
                     vim.opt.rtp:append(lazy .. '/' .. plugin)
                 end
-                vim.env.NVIM_STATUSLINE = 'seamline'
+                vim.env.NVIM_STATUSLINE = nil
                 vim.o.termguicolors = true
                 vim.o.laststatus = 3
                 vim.o.columns = 160
@@ -36,18 +36,18 @@ local function drawn()
     ]]
 end
 
-T['NVIM_STATUSLINE=seamline picks seamline, anything else galaxyline'] = function()
+T['NVIM_STATUSLINE=galaxyline picks galaxyline, anything else seamline'] = function()
     eq(child.lua[[
         local statusline = require'statusline'
         local picks = {}
-        for _, value in ipairs{ 'seamline', 'galaxyline', '' } do
+        for _, value in ipairs{ 'galaxyline', 'seamline', '' } do
             vim.env.NVIM_STATUSLINE = value
             picks[#picks + 1] = statusline.impl()
         end
         vim.env.NVIM_STATUSLINE = nil
         picks[#picks + 1] = statusline.impl()
         return picks
-    ]], { 'seamline', 'galaxyline', 'galaxyline', 'galaxyline' })
+    ]], { 'galaxyline', 'seamline', 'seamline', 'seamline' })
 end
 
 T['the main line draws without an error'] = function()

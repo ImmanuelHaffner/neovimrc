@@ -90,7 +90,7 @@ end
 return {
     {
         'glepnir/galaxyline.nvim',
-        -- Drawn unless Neovim starts with `NVIM_STATUSLINE=seamline`; see `lua/statusline/init.lua`.
+        -- Drawn only when Neovim starts with `NVIM_STATUSLINE=galaxyline`; see `lua/statusline/init.lua`.
         cond = function() return require'statusline'.impl() == 'galaxyline' end,
         dependencies = {
             'SmiteshP/nvim-navic',
