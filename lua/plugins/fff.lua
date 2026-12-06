@@ -30,6 +30,9 @@ return {
                 -- The plugin defaults to indexing `$HOME` too; a Neovim started in `~` then indexed 12 M files, holding
                 -- 650 MB and 13 minutes of background CPU, and tried to place 3 M inotify watches over three hours.
                 enable_home_dir_scanning = false,
+                -- Index on first use rather than at `UIEnter`.  `plugin/fff.lua` reads this key raw from `vim.g.fff`, so the
+                -- documented default of `true` never applies, and an eager start in `~` only warns that it refuses to index it.
+                lazy_sync = true,
                 layout = {
                     -- Same 0.8 fractions our nvu.layout adaptive extents default to.
                     height = 0.8,
@@ -46,6 +49,23 @@ return {
                 -- Blend the picker with the theme the way our other floats do.
                 hl = { normal = 'NormalFloat' },
             }
+
+            -- fff re-indexes on every `:cd` and `:tcd`, tab switches included, throwing away the previous index.
+            -- Opening the picker already re-indexes the current directory, so drop that handler but keep the
+            -- group's frecency tracking.  The group appears on fff's first successful `ensure_initialized`, hence a
+            -- wrapper that retires itself once it has run.
+            local has_core, core = pcall(require, 'fff.core')
+            if has_core then
+                local ensure_initialized = core.ensure_initialized
+                ---@diagnostic disable-next-line: duplicate-set-field
+                core.ensure_initialized = function(...)
+                    local fuzzy = ensure_initialized(...)
+                    if pcall(vim.api.nvim_clear_autocmds, { group = 'fff_file_tracking', event = 'DirChanged' }) then
+                        core.ensure_initialized = ensure_initialized
+                    end
+                    return fuzzy
+                end
+            end
 
             local fff = require'fff'
             local wk = require'which-key'
