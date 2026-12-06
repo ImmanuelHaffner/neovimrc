@@ -72,6 +72,52 @@ T['AsyncRun refreshes its status when a job exits'] = function()
     eq(vim.list_contains(drawn(), 'asyncrun'), true)
 end
 
+T['the Factory shows what wants attention once it is loaded, narrower as room runs out'] = function()
+    child.lua[[
+        setup()
+        vim.cmd'enew'
+    ]]
+    eq(vim.list_contains(drawn(), 'factory'), false)
+    child.lua[[
+        local function item(title, ticket)
+            return { title = title, links = ticket and { { label = ticket, url = 'https://j/browse/' .. ticket } } or {} }
+        end
+        local paging = item('Paging incident that runs long', 'ES-1')
+        local team = item('A PR for the team', 'ES-1')
+        _G.summary = {
+            counts = { urgent = 1, failed = 1, waiting = 2, news = 0, offer = 11, busy = 0, done = 3 },
+            offers = {
+                { kind = 'databricks.pagerduty', urgent = true, n = 1, first = paging },
+                { kind = 'pr_review', label = 'for you', urgent = false, n = 7, first = item('For me') },
+                { kind = 'pr_review', label = 'for you', urgent = false, dim = true, n = 2, first = item('A draft') },
+                { kind = 'pr_review', label = 'for a team', urgent = false, n = 1, first = team },
+                { kind = 'elsewhere', urgent = false, n = 1, glyph = 'X', first = item('Other') },
+            },
+            first = { failed = item('Broke'), waiting = item('Waits'), done = item('Done') },
+            items = { paging, team },
+        }
+        package.loaded['factory.ui'] = { summary = function() return _G.summary end }
+        vim.api.nvim_exec_autocmds('User', { pattern = 'FactoryChanged' })
+    ]]
+    eq(vim.list_contains(drawn(), 'factory'), true)
+    local function text() return child.lua_get'vim.api.nvim_eval_statusline(vim.o.statusline, {}).str' end
+    -- A ticket two items name counts once, drafts follow their count in parentheses, and the headline's title is cut
+    -- to 25 cells.
+    MiniTest.expect.no_equality(text():find(' \u{f275}  \u{f0f3} 1 ✗1 \u{f03e4} 2 \u{f007} 7(2) \u{f0c0} 1 X 1 \u{f0303} 1 '
+        .. '✓3 │ \u{f0f3} Paging incident that run… ', 1, true), nil)
+    child.o.columns = 50
+    local narrow = text()
+    eq({ narrow:find('\u{f275}', 1, true) ~= nil, narrow:find('Paging', 1, true) }, { true, nil })
+    eq(child.lua_get'require"seamline.errors".list()', {})
+    -- With nothing to count, the segment hides.
+    child.lua[[
+        _G.summary = { counts = { urgent = 0, failed = 0, waiting = 0, news = 0, offer = 0, busy = 0, done = 0 },
+            offers = {}, first = {}, items = {} }
+        vim.api.nvim_exec_autocmds('User', { pattern = 'FactoryChanged' })
+    ]]
+    eq(vim.list_contains(drawn(), 'factory'), false)
+end
+
 T['neo-tree windows draw the short line'] = function()
     child.lua[[
         setup()

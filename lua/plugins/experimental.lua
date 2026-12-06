@@ -2,6 +2,8 @@
 -- copy.  The repository is private, so this entry names only where the copy lives, and is enabled only on machines
 -- that have it.
 local dir = vim.fn.expand('~/experimental-immanuel-haffner/nvim')
+-- Arca tooling creates `~/.arca` on its devboxes.
+local arca = vim.uv.fs_stat(vim.fn.expand('~/.arca')) ~= nil
 
 return {
     {
@@ -9,6 +11,10 @@ return {
         dir = dir,
         enabled = vim.uv.fs_stat(dir) ~= nil,
         cmd = { 'Factory' },
+        -- On an Arca, loaded at startup, so that the statusline's `factory` segment shows what wants attention and the
+        -- follower checks reviews and incidents from the start; elsewhere only on `:Factory`, since every editor that
+        -- loads it asks GitHub and PagerDuty at each interval.
+        event = arca and 'VeryLazy' or nil,
         -- Passed to require'factory'.setup; a task keeps what it was started with, so edits apply to new tasks only.
         opts = function()
             -- Diagrams drawn by our beautiful-mermaid fork (declared and built in `mcphub.lua`), once built; until

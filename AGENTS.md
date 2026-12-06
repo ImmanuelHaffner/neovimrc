@@ -184,6 +184,9 @@ lsp-status must not load beside seamline, because it replaces the `$/progress` h
   Lazy imports the file before seamline is on the runtime path, so everything requiring seamline or the theme runs inside `config`.
 - Code outside the statusline refreshes a segment with `require'seamline'.invalidate(name)`, wrapped in `pcall` since it raises before seamline is set up.
   The search count shows only while `vim.g.statusline_search_active` is true, which a `/` or `?` prompt sets and `zen()` clears.
+- The `factory` segment shows the Factory's `require'factory.ui'.summary()` only once lazy has loaded the factory, read from `package.loaded`, since requiring it from the statusline would load it, and start its follower, in every editor.
+  Lazy loads it at `VeryLazy` on an Arca (`~/.arca` exists), elsewhere only on `:Factory`.
+  It refreshes on the factory's `User FactoryChanged`, and on a timer for what a runner changes, which tells no editor: every 100 ms while a task runs, for the spinner, else every 5 s.
 
 ### Lua Style
 - Maximum line width: 120 columns

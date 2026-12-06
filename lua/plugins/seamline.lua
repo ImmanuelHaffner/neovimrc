@@ -9,6 +9,8 @@
 --   shows only then. `zen()` in `lua/keymap.lua` clears it.
 -- - `vim.g.asyncrun_status`, which AsyncRun sets; `vim.g.asyncrun_exit` in `lua/plugins/asyncrun.lua` refreshes the
 --   segment showing it.
+-- - The Factory's summary of what wants attention, `require'factory.ui'.summary()`, which the `factory` segment shows
+--   once lazy has loaded the factory (at startup on an Arca), refreshed by its `User FactoryChanged`.
 
 local ICON = {
     remote = '\u{f0ac}',
@@ -21,6 +23,8 @@ local ICON = {
     cursor = '\u{f245}',
     non_ascii = '\u{f05ca}',
     crumb = '\u{e0b1}',
+    -- nf-fa-industry: nf-md-factory (U+F0247) draws as another icon where a font before the symbols font claims it.
+    factory = '\u{f275}',
     -- The dark bar closing the working directory.
     bar = '\u{2590}',
 }
@@ -139,6 +143,199 @@ local function chunks_width(chunks)
         w = w + vim.api.nvim_strwidth(type(chunk) == 'table' and chunk[1] or chunk)
     end
     return w
+end
+
+--- The spinner of the Factory's busy count, the one its tab turns.
+local SPIN = { '⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏' }
+
+--- Which count of the Factory's segment an offer goes to, by what offers it; an offer of any other kind is counted
+--- under its own glyph.
+local FACTORY_OFFER = {
+    ['databricks.pagerduty'] = function(g) return g.urgent and 'paging' or 'acked' end,
+    pr_review = function(g)
+        if g.label ~= 'for you' then return 'team' end
+        return g.dim and 'you_draft' or 'you'
+    end,
+    self_review = function() return 'self' end,
+}
+
+--- What the Factory's segment counts, in its order, each `{ name, glyph, attention?, idle?, drafts? }`: what wants
+--- attention shows longest and names the headline's item, what only runs or is done goes first, and the drafts among
+--- a count, which want no attention, follow it in parentheses, under the name `drafts`. Nerd Font icons carry a space
+--- of their own, since terminals draw them wider than the one cell Neovim gives them; the busy count's glyph is the
+--- spinner's frame.
+local FACTORY_COUNTS = {
+    { 'paging', '\u{f0f3} ', attention = true },  -- nf-fa-bell
+    { 'acked', '\u{f0f3} ' },
+    { 'failed', '✗', attention = true },
+    { 'waiting', '\u{f03e4} ', attention = true },  -- nf-md-pause
+    { 'news', '\u{f112} ', attention = true },  -- nf-fa-reply
+    { 'you', '\u{f007} ', attention = true, drafts = 'you_draft' },  -- nf-fa-user
+    { 'team', '\u{f0c0} ' },  -- nf-fa-users
+    { 'self', '\u{f45e} ' },  -- nf-oct-checklist
+    { 'tickets', '\u{f0303} ' },  -- nf-md-jira
+    { 'busy', idle = true },
+    { 'done', '✓', idle = true },
+}
+
+--- How long the headline's title may be, in cells.
+local FACTORY_TITLE = 25
+
+--- The Jira ticket a link opens, by its key.
+local function ticket_of(link) return link.url:match('/browse/(%u[%u%d]*%-%d+)$') end
+
+--- The Factory's summary as the segment counts it: `n` and `first`, the count and the item to look at first by the
+--- names of `FACTORY_COUNTS`, `extra`, the offers of other kinds, and the spinner's frame while a task runs. Nothing
+--- until lazy has loaded the factory, since requiring it here would load it, and start its follower, in every editor;
+--- and nothing while nothing counts.
+local function factory_summary()
+    local ui = package.loaded['factory.ui']
+    if not ui then return nil end
+    local s = ui.summary()
+    local n, first, extra = {}, {}, {}
+    local function add(name, k, item)
+        n[name], first[name] = (n[name] or 0) + k, first[name] or item
+    end
+    for _, tier in ipairs{ 'failed', 'waiting', 'news', 'busy', 'done' } do
+        if s.counts[tier] > 0 then add(tier, s.counts[tier], s.first[tier]) end
+    end
+    for _, g in ipairs(s.offers) do
+        local name = FACTORY_OFFER[g.kind] and FACTORY_OFFER[g.kind](g)
+        if name then add(name, g.n, g.first) else extra[#extra + 1] = g end
+    end
+    -- A ticket counts once, however many tasks and offers name it.
+    local seen = {}
+    for _, item in ipairs(s.items) do
+        for _, link in ipairs(item.links) do
+            local key = ticket_of(link)
+            if key and not seen[key] then
+                seen[key] = true
+                add('tickets', 1, item)
+            end
+        end
+    end
+    if not next(n) and #extra == 0 then return nil end
+    return { n = n, first = first, extra = extra, frame = n.busy and SPIN[math.floor(vim.uv.now() / 100) % #SPIN + 1] }
+end
+
+--- `text` cut to `cells`, ending in `…` where it was cut.
+local function truncate(text, cells)
+    if vim.api.nvim_strwidth(text) <= cells then return text end
+    local out, w = {}, 0
+    for _, ch in ipairs(vim.fn.split(text, [[\zs]])) do
+        local cw = vim.api.nvim_strwidth(ch)
+        if w + cw > cells - 1 then break end
+        out[#out + 1], w = ch, w + cw
+    end
+    return table.concat(out) .. '…'
+end
+
+--- `color`, `#rrggbbaa`, laid over `under`, `#rrggbb`: the colour it shows as there.
+local function blend(color, under)
+    local a = tonumber(color:sub(8, 9), 16) / 255
+    local out = '#'
+    for i = 2, 6, 2 do
+        local x, y = tonumber(color:sub(i, i + 1), 16), tonumber(under:sub(i, i + 1), 16)
+        out = out .. ('%02x'):format(math.floor(x * a + y * (1 - a) + 0.5))
+    end
+    return out
+end
+
+--- The Factory's segment: a count for each thing `FACTORY_COUNTS` names, in its own colour on a dark slate blue, the
+--- icon in the colour of the most urgent, and that item's title. Narrower, it gives up the title, then the counts of
+--- what only runs or is done, then those of what wants no attention, then all but their total.
+local function factory_segment(c)
+    -- Apart from the buffer and from the oddities segment, its neighbour when nothing runs and no search shows.
+    local bg = c.incremental_search_blue
+    local dim_red = blend(c.red3, bg)
+    local color = {
+        paging = c.red, acked = dim_red, failed = dim_red, waiting = c.gray6, news = c.orange, you = c.yellow4,
+        team = c.cyan4, self = c.magenta, tickets = c.blue15, busy = c.light_blue, done = c.green2,
+    }
+    local function count(name, glyph, k)
+        return { glyph .. k .. ' ', fg = color[name] or c.fg, bold = name == 'paging' or nil, click = name }
+    end
+    -- The item to name first, and the count it belongs to.
+    local function top(v)
+        for _, def in ipairs(FACTORY_COUNTS) do
+            if def.attention and v.n[def[1]] then return def, v.first[def[1]] end
+        end
+    end
+    local clicks = {
+        factory = function() require'factory.ui'.toggle() end,
+        top = function(v) require'factory.ui'.reveal(select(2, top(v))) end,
+        extra = function(v) require'factory.ui'.reveal(v.extra[1].first) end,
+    }
+    for _, def in ipairs(FACTORY_COUNTS) do
+        for _, name in ipairs{ def[1], def.drafts } do
+            clicks[name] = function(v) require'factory.ui'.reveal(v.first[name]) end
+        end
+    end
+    return {
+        scope = 'global',
+        -- The timer catches what a runner changes, which tells no editor; the event, what this editor learns.
+        on = { { 'User', pattern = 'FactoryChanged' } },
+        every = function(v) return v and v.frame and 100 or 5000 end,
+        provider = factory_summary,
+        render = function(v)
+            local def, item = top(v)
+            local lead = { { ' ' .. ICON.factory .. '  ', fg = def and color[def[1]] or c.fg, click = 'factory' } }
+            local function counts(keep)
+                local out = vim.deepcopy(lead)
+                for _, d in ipairs(FACTORY_COUNTS) do
+                    local k = v.n[d[1]]
+                    -- Drafts show wherever what wants no attention does, `keep({})`.
+                    local drafts = d.drafts and keep({}) and v.n[d.drafts]
+                    if drafts then
+                        out[#out + 1] = { d[2] .. (k or ''), fg = color[d[1]], click = d[1] }
+                        out[#out + 1] = { '(' .. drafts .. ') ', fg = c.gray6, click = d.drafts }
+                    elseif k and keep(d) then
+                        out[#out + 1] = count(d[1], d[2] or v.frame, k)
+                    end
+                    if d[1] == 'self' and keep({}) then
+                        for _, g in ipairs(v.extra) do
+                            out[#out + 1] = { g.glyph .. ' ' .. g.n .. ' ', fg = g.hl, click = 'extra' }
+                        end
+                    end
+                end
+                return out
+            end
+            local all = counts(function() return true end)
+            -- Each variant narrower than the one before; one no narrower would never be chosen.
+            local variants = {}
+            local function offer(content)
+                if #variants == 0 or chunks_width(content) < chunks_width(variants[#variants]) then
+                    variants[#variants + 1] = content
+                end
+            end
+            if item then
+                local headline = vim.deepcopy(all)
+                headline[#headline + 1] = { '│ ', fg = c.gray6 }
+                headline[#headline + 1] = { def[2], fg = color[def[1]], click = 'top' }
+                headline[#headline + 1] = { truncate(item.title, FACTORY_TITLE) .. ' ', click = 'top' }
+                offer(headline)
+            end
+            offer(all)
+            offer(counts(function(d) return not d.idle end))
+            offer(counts(function(d) return d.attention end))
+            if def then
+                local total = 0
+                for _, d in ipairs(FACTORY_COUNTS) do
+                    if d.attention then total = total + (v.n[d[1]] or 0) end
+                end
+                local short = vim.deepcopy(lead)
+                short[#short + 1] = count(def[1], def[2], total)
+                offer(short)
+            end
+            offer(lead)
+            return { variants = variants }
+        end,
+        hl = { fg = c.fg, bg = bg },
+        on_click = clicks,
+        transition = SLANT,
+        priority = 70,
+        shrink = 25,
+    }
 end
 
 --- The segments of both lines, by name.
@@ -269,6 +466,7 @@ local function segments()
             priority = 50,
             shrink = 20,
         },
+        factory = factory_segment(c),
         asyncrun = {
             scope = 'global',
             on = { { 'User', pattern = { 'AsyncRunPre', 'AsyncRunStart', 'AsyncRunStop' } } },
@@ -388,12 +586,12 @@ local function opts()
                 when = function(ctx) return ctx.filetype:match'^neo%-tree' ~= nil end,
                 left = { 'remote', 'cwd', 'mode', 'showcmd' },
                 center = { 'macro' },
-                right = { 'git', 'asyncrun', 'search' },
+                right = { 'git', 'factory', 'asyncrun', 'search' },
             },
             {
                 left = { 'remote', 'cwd', 'mode', 'showcmd', 'lsp', 'navic' },
                 center = { 'macro' },
-                right = { 'git', 'asyncrun', 'search', 'oddities', 'cursor', 'percent' },
+                right = { 'git', 'factory', 'asyncrun', 'search', 'oddities', 'cursor', 'percent' },
             },
         },
     }
