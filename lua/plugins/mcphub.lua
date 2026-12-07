@@ -33,8 +33,9 @@ return {
             -- nor writes the files the real hub watches.  Pair with `MCPHUB_PROJECT_OVERLAY` (`project.mcp`).
             port = tonumber(vim.env.MCPHUB_PORT) or port
 
-            -- Our beautiful-mermaid fork once built; until then (or if its build failed) nil, so the tool falls
-            -- back to a global `npm install -g beautiful-mermaid` rather than not registering at all.
+            -- Our beautiful-mermaid fork once built; until then (or if its build failed) nil, which looks in node's
+            -- global modules, where nothing is installed on purpose (upstream hangs on diagrams the fork fixed), so
+            -- the tool says beautiful-mermaid is missing.
             local bm = require'lazy.core.config'.plugins['beautiful-mermaid']
             local bm_module = bm and vim.fs.joinpath(bm.dir, 'dist/index.js')
             if not (bm_module and vim.uv.fs_stat(bm_module)) then bm_module = nil end

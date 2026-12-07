@@ -18,7 +18,8 @@ return {
         -- Passed to require'factory'.setup; a task keeps what it was started with, so edits apply to new tasks only.
         opts = function()
             -- Diagrams drawn by our beautiful-mermaid fork (declared and built in `mcphub.lua`), once built; until
-            -- then nil, so the factory falls back to a global `npm install -g beautiful-mermaid`.
+            -- then nil, which looks in node's global modules, where nothing is installed on purpose (upstream hangs on
+            -- diagrams the fork fixed), so diagrams show as their source.
             local bm = require'lazy.core.config'.plugins['beautiful-mermaid']
             local bm_module = bm and vim.fs.joinpath(bm.dir, 'dist/index.js')
             if not (bm_module and vim.uv.fs_stat(bm_module)) then bm_module = nil end
