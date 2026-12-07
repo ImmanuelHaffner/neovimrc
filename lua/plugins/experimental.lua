@@ -32,9 +32,12 @@ return {
                 workspaces = {
                     reviews = '~/Documents/databricks/pr-reviews',
                 },
+                -- `snapshots`: each review's agents here and its findings browser read the PR's head in a gitfold
+                -- snapshot of its own, held through `wt snapshot`, side by side, instead of taking turns with the review
+                -- worktree, which then only receives the PR's refs.
                 worktrees = {
-                    universe = { reviews = '~/worktrees/universe/pr-reviews' },
-                    runtime = { reviews = '~/worktrees/runtime/pr-reviews' },
+                    universe = { reviews = '~/worktrees/universe/pr-reviews', snapshots = true },
+                    runtime = { reviews = '~/worktrees/runtime/pr-reviews', snapshots = true },
                 },
                 tasks = {
                     -- `on`: steps whose agents run on an arclet of the task's own.  Only the panel and the judge right
