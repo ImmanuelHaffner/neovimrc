@@ -118,6 +118,27 @@ T['the Factory shows what wants attention once it is loaded, narrower as room ru
     eq(vim.list_contains(drawn(), 'factory'), false)
 end
 
+T['the Factory counts our SEVs first and names the first of them'] = function()
+    child.lua[[
+        setup()
+        vim.cmd'enew'
+        local sev = { title = 'ES-1: Down', links = {} }
+        _G.summary = {
+            counts = { urgent = 2, failed = 0, waiting = 0, news = 0, offer = 0, busy = 0, done = 0 },
+            offers = {
+                { kind = 'databricks.sev', urgent = true, n = 1, first = sev },
+                { kind = 'databricks.pagerduty', urgent = true, n = 1, first = { title = 'Paging', links = {} } },
+            },
+            first = {},
+            items = { sev },
+        }
+        package.loaded['factory.ui'] = { summary = function() return _G.summary end }
+        vim.api.nvim_exec_autocmds('User', { pattern = 'FactoryChanged' })
+    ]]
+    local text = child.lua_get'vim.api.nvim_eval_statusline(vim.o.statusline, {}).str'
+    MiniTest.expect.no_equality(text:find(' \u{f275}  \u{f071} 1 \u{f0f3} 1 │ \u{f071} ES-1: Down ', 1, true), nil)
+end
+
 T['neo-tree windows draw the short line'] = function()
     child.lua[[
         setup()

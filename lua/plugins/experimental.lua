@@ -26,9 +26,27 @@ return {
             return {
                 -- Seconds between checks of a finished review's PR for merges and answers; false turns them off.
                 follow = { interval = 600 },
-                -- Seconds between asking what awaits me (reviews requested of me; PagerDuty incidents assigned to me,
-                -- where the MCP hub hosts its server), listed under Available; false turns it off.
-                offers = { interval = 600, sources = { 'databricks.pagerduty' } },
+                -- Seconds between asking what awaits me (reviews requested of me; PagerDuty incidents assigned to me;
+                -- the SEVs of our products), listed under Available; false turns it off.  PagerDuty and Jira are read
+                -- through the MCP hub, where it hosts their servers.
+                offers = { interval = 600, sources = { 'databricks.sev', 'databricks.pagerduty' } },
+                modules = {
+                    -- The Quercus team's products, by the ES fields that name them, any of them making a ticket ours:
+                    -- the Eng-Team, the ES Component, or the ES Related Components, which catch tickets another team
+                    -- owns that involve ours.  The factory notifies a new SEV0, or SEV1 of a Mission Critical customer
+                    -- (`classes`, over the module's defaults), among them at once.
+                    ['databricks.sev'] = {
+                        scope = {
+                            -- Eng-Team: Quercus.  Scan API and quercus-cp have no component of their own.
+                            'cf[14623] = 45408',
+                            -- ES Component: DBSQLCP.ResultCache, SafeSpark.FilteringService,
+                            -- Storage.QuercusMaterialization.
+                            'cf[18150] in (20682, 20735, 56644)',
+                            -- ES Related Components: the same three.
+                            'cf[18152] in (22606, 22654, 56652)',
+                        },
+                    },
+                },
                 workspaces = {
                     reviews = '~/Documents/databricks/pr-reviews',
                 },

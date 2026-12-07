@@ -151,6 +151,7 @@ local SPIN = { '⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '�
 --- Which count of the Factory's segment an offer goes to, by what offers it; an offer of any other kind is counted
 --- under its own glyph.
 local FACTORY_OFFER = {
+    ['databricks.sev'] = function() return 'sev' end,
     ['databricks.pagerduty'] = function(g) return g.urgent and 'paging' or 'acked' end,
     pr_review = function(g)
         if g.label ~= 'for you' then return 'team' end
@@ -165,6 +166,7 @@ local FACTORY_OFFER = {
 --- of their own, since terminals draw them wider than the one cell Neovim gives them; the busy count's glyph is the
 --- spinner's frame.
 local FACTORY_COUNTS = {
+    { 'sev', '\u{f071} ', attention = true },  -- nf-fa-warning
     { 'paging', '\u{f0f3} ', attention = true },  -- nf-fa-bell
     { 'acked', '\u{f0f3} ' },
     { 'failed', '✗', attention = true },
@@ -249,11 +251,12 @@ local function factory_segment(c)
     local bg = c.incremental_search_blue
     local dim_red = blend(c.red3, bg)
     local color = {
-        paging = c.red, acked = dim_red, failed = dim_red, waiting = c.gray6, news = c.orange, you = c.yellow4,
-        team = c.cyan4, self = c.magenta, tickets = c.blue15, busy = c.light_blue, done = c.green2,
+        sev = c.red, paging = c.red, acked = dim_red, failed = dim_red, waiting = c.gray6, news = c.orange,
+        you = c.yellow4, team = c.cyan4, self = c.magenta, tickets = c.blue15, busy = c.light_blue, done = c.green2,
     }
     local function count(name, glyph, k)
-        return { glyph .. k .. ' ', fg = color[name] or c.fg, bold = name == 'paging' or nil, click = name }
+        return { glyph .. k .. ' ', fg = color[name] or c.fg, bold = (name == 'sev' or name == 'paging') or nil,
+            click = name }
     end
     -- The item to name first, and the count it belongs to.
     local function top(v)
