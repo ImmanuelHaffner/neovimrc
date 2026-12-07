@@ -82,7 +82,7 @@ T['the Factory shows what wants attention once it is loaded, narrower as room ru
         local function item(title, ticket)
             return { title = title, links = ticket and { { label = ticket, url = 'https://j/browse/' .. ticket } } or {} }
         end
-        local paging = item('Paging incident that runs long', 'ES-1')
+        local paging = item('Paging incident that runs long into the night', 'ES-1')
         local team = item('A PR for the team', 'ES-1')
         _G.summary = {
             counts = { urgent = 1, failed = 1, waiting = 2, news = 0, offer = 11, busy = 0, done = 3 },
@@ -102,9 +102,9 @@ T['the Factory shows what wants attention once it is loaded, narrower as room ru
     eq(vim.list_contains(drawn(), 'factory'), true)
     local function text() return child.lua_get'vim.api.nvim_eval_statusline(vim.o.statusline, {}).str' end
     -- A ticket two items name counts once, drafts follow their count in parentheses, and the headline's title is cut
-    -- to 25 cells.
+    -- to 35 cells.
     MiniTest.expect.no_equality(text():find(' \u{f275}  \u{f0f3} 1 ✗1 \u{f03e4} 2 \u{f007} 7(2) \u{f0c0} 1 X 1 \u{f0303} 1 '
-        .. '✓3 │ \u{f0f3} Paging incident that run… ', 1, true), nil)
+        .. '✓3 │ \u{f0f3} Paging incident that runs long int… ', 1, true), nil)
     child.o.columns = 50
     local narrow = text()
     eq({ narrow:find('\u{f275}', 1, true) ~= nil, narrow:find('Paging', 1, true) }, { true, nil })

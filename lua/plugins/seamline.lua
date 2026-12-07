@@ -179,7 +179,7 @@ local FACTORY_COUNTS = {
 }
 
 --- How long the headline's title may be, in cells.
-local FACTORY_TITLE = 25
+local FACTORY_TITLE = 35
 
 --- The Jira ticket a link opens, by its key.
 local function ticket_of(link) return link.url:match('/browse/(%u[%u%d]*%-%d+)$') end
