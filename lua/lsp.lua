@@ -48,6 +48,11 @@ local function setup_metals()
     vim.api.nvim_create_autocmd('FileType', {
         pattern = { 'scala', 'sbt', 'java' },
         callback = function(opts)
+            -- Metals creates `.metals/` in its root as it starts, so it fails in a read-only tree such as a
+            -- gitfold snapshot of a reviewed commit; such a buffer goes without it.
+            if vim.fn.filewritable(metals_config.find_root_dir(nil, vim.api.nvim_buf_get_name(opts.buf))) ~= 2 then
+                return
+            end
             -- Register the `scala` DAP adapter.  nvim-metals never does this itself, and
             -- without it neither our `dap.configurations.scala` entries nor the run/debug
             -- code lenses can start a session.  Upstream documents the call for metals'
