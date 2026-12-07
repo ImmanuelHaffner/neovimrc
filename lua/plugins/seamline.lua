@@ -528,13 +528,17 @@ local function segments()
         },
         cursor = {
             scope = 'win',
-            on = { 'CursorMoved', 'CursorMovedI', 'ModeChanged' },
+            on = {
+                'CursorMoved', 'CursorMovedI', 'ModeChanged', 'BufEnter', 'TextChanged', 'TextChangedI', 'WinResized',
+            },
             provider = function(ctx)
                 local pos = vim.api.nvim_win_get_cursor(ctx.win)
                 local value = {
                     line = pos[1],
                     col = vim.fn.virtcol({ pos[1], pos[2] + 1 }, false, ctx.win),
                     byte = pos[2] + 1,
+                    line_w = #tostring(vim.api.nvim_buf_line_count(vim.api.nvim_win_get_buf(ctx.win))),
+                    col_w = #tostring(vim.api.nvim_win_get_width(ctx.win)),
                 }
                 local mode = vim.api.nvim_get_mode().mode:sub(1, 1)
                 if ctx.win == vim.api.nvim_get_current_win() and (mode == 'v' or mode == 'V' or mode == '\22') then
@@ -543,15 +547,19 @@ local function segments()
                 end
                 return value
             end,
+            -- The padded variant keeps the position at one width, so the segments left of it stay put while the cursor
+            -- moves; its padding is the first width given up when the line runs short.
             render = function(v)
-                local text = ''
-                if v.lines then text = (' %s %dL,%dC'):format(ICON.selection, v.lines, v.chars) end
-                text = text .. (' %s %d,%d'):format(ICON.cursor, v.line, v.col)
-                if v.col ~= v.byte then text = text .. ' (B' .. v.byte .. ')' end
-                return text
+                local sel = v.lines and (' %s %dL,%dC'):format(ICON.selection, v.lines, v.chars) or ''
+                local byte = v.col ~= v.byte and ' (B' .. v.byte .. ')' or ''
+                local function at(line_w, col_w)
+                    return sel .. (' %s %' .. line_w .. 'd,%-' .. col_w .. 'd'):format(ICON.cursor, v.line, v.col) .. byte
+                end
+                return { variants = { at(v.line_w, v.col_w), at(1, 1) } }
             end,
             hl = { fg = c.gray, bg = c.purple3 },
             priority = 95,
+            shrink = 10,
         },
         percent = {
             scope = 'win',
