@@ -212,19 +212,21 @@ local function factory_summary()
         groups[g.label] = (groups[g.label] or 0) + g.n
         first.tickets = first.tickets or g.first
     end
+    local tickets
     if next(groups) then
-        local parts = {}
+        tickets = {}
         for _, name in ipairs(FACTORY_TICKETS) do
-            parts[#parts + 1] = tostring(groups[name] or 0)
+            tickets[#tickets + 1] = { name, groups[name] or 0 }
             groups[name] = nil
         end
         local others = vim.tbl_keys(groups)
         table.sort(others)
-        for _, name in ipairs(others) do parts[#parts + 1] = tostring(groups[name]) end
-        n.tickets = table.concat(parts, '/')
+        for _, name in ipairs(others) do tickets[#tickets + 1] = { name, groups[name] } end
+        n.tickets = table.concat(vim.tbl_map(function(t) return t[2] end, tickets), '/')
     end
     if not next(n) and #extra == 0 then return nil end
-    return { n = n, first = first, extra = extra, frame = n.busy and SPIN[math.floor(vim.uv.now() / 100) % #SPIN + 1] }
+    return { n = n, first = first, extra = extra, tickets = tickets,
+        frame = n.busy and SPIN[math.floor(vim.uv.now() / 100) % #SPIN + 1] }
 end
 
 --- `text` cut to `cells`, ending in `…` where it was cut.
@@ -261,6 +263,9 @@ local function factory_segment(c)
         sev = c.red, paging = c.red, acked = dim_red, failed = dim_red, waiting = c.gray6, news = c.orange,
         you = c.yellow4, team = c.cyan4, self = c.magenta, tickets = c.blue15, busy = c.light_blue, done = c.green2,
     }
+    -- How a group's ticket count stands out from the others, which show in the tickets' colour: the tickets in progress
+    -- bold, those waiting on someone else muted, as tasks at a gate are.
+    local ticket_style = { active = { bold = true }, waiting = { fg = c.gray6 } }
     local function count(name, glyph, k)
         return { glyph .. k .. ' ', fg = color[name] or c.fg, bold = (name == 'sev' or name == 'paging') or nil,
             click = name }
@@ -299,6 +304,16 @@ local function factory_segment(c)
                     if drafts then
                         out[#out + 1] = { d[2] .. (k or ''), fg = color[d[1]], click = d[1] }
                         out[#out + 1] = { '(' .. drafts .. ') ', fg = c.gray6, click = d.drafts }
+                    elseif d[1] == 'tickets' and k and keep(d) then
+                        out[#out + 1] = { d[2], fg = color.tickets, click = 'tickets' }
+                        for i, t in ipairs(v.tickets) do
+                            local style = ticket_style[t[1]] or {}
+                            out[#out + 1] = { tostring(t[2]) .. (i == #v.tickets and ' ' or ''),
+                                fg = style.fg or color.tickets, bold = style.bold, click = 'tickets' }
+                            if i < #v.tickets then
+                                out[#out + 1] = { '/', fg = color.tickets, click = 'tickets' }
+                            end
+                        end
                     elseif k and keep(d) then
                         out[#out + 1] = count(d[1], d[2] or v.frame, k)
                     end

@@ -94,6 +94,8 @@ T['the Factory shows what wants attention once it is loaded, narrower as room ru
                 { kind = 'elsewhere', urgent = false, n = 1, glyph = 'X', first = item('Other') },
             },
             first = { failed = item('Broke'), waiting = item('Waits'), done = item('Done') },
+            tickets = { { kind = 'databricks.searches', label = 'open', n = 4, first = item('ES-2: Open') },
+                { kind = 'databricks.searches', label = 'active', n = 2, first = item('ES-3: Active') } },
             items = { paging, team },
         }
         package.loaded['factory.ui'] = { summary = function() return _G.summary end }
@@ -101,9 +103,9 @@ T['the Factory shows what wants attention once it is loaded, narrower as room ru
     ]]
     eq(vim.list_contains(drawn(), 'factory'), true)
     local function text() return child.lua_get'vim.api.nvim_eval_statusline(vim.o.statusline, {}).str' end
-    -- A ticket two items name counts once, drafts follow their count in parentheses, and the headline's title is cut
-    -- to 35 cells.
-    MiniTest.expect.no_equality(text():find(' \u{f275}  \u{f0f3} 1 ✗1 \u{f03e4} 2 \u{f007} 7(2) \u{f0c0} 1 X 1 \u{f0303} 1 '
+    -- Every ticket group keeps its place, drafts follow their count in parentheses, and the headline's title is cut to
+    -- 35 cells.
+    MiniTest.expect.no_equality(text():find(' \u{f275}  \u{f0f3} 1 ✗1 \u{f03e4} 2 \u{f007} 7(2) \u{f0c0} 1 X 1 \u{f0303} 4/2/0 '
         .. '✓3 │ \u{f0f3} Paging incident that runs long int… ', 1, true), nil)
     child.o.columns = 50
     local narrow = text()
@@ -126,7 +128,7 @@ T['the Factory counts our SEVs first and names the first of them'] = function()
         _G.summary = {
             counts = { urgent = 2, failed = 0, waiting = 0, news = 0, offer = 0, busy = 0, done = 0 },
             offers = {
-                { kind = 'databricks.sev', urgent = true, n = 1, first = sev },
+                { kind = 'databricks.searches', urgent = true, n = 1, first = sev },
                 { kind = 'databricks.pagerduty', urgent = true, n = 1, first = { title = 'Paging', links = {} } },
             },
             first = {},
@@ -137,6 +139,44 @@ T['the Factory counts our SEVs first and names the first of them'] = function()
     ]]
     local text = child.lua_get'vim.api.nvim_eval_statusline(vim.o.statusline, {}).str'
     MiniTest.expect.no_equality(text:find(' \u{f275}  \u{f071} 1 \u{f0f3} 1 │ \u{f071} ES-1: Down ', 1, true), nil)
+end
+
+T['the Factory shows the tickets in progress bold and those waiting muted'] = function()
+    child.lua[[
+        setup()
+        vim.cmd'enew'
+        local first = { title = 'ES-1: Open', links = {} }
+        _G.summary = {
+            counts = { urgent = 0, failed = 0, waiting = 0, news = 0, offer = 0, busy = 0, done = 0 },
+            offers = {},
+            tickets = {
+                { kind = 'databricks.searches', label = 'open', n = 52, first = first },
+                { kind = 'databricks.searches', label = 'active', n = 21, first = first },
+                { kind = 'databricks.searches', label = 'waiting', n = 9, first = first },
+            },
+            first = {},
+            items = {},
+        }
+        package.loaded['factory.ui'] = { summary = function() return _G.summary end }
+        vim.api.nvim_exec_autocmds('User', { pattern = 'FactoryChanged' })
+        local r = vim.api.nvim_eval_statusline(vim.o.statusline, { highlights = true })
+        -- The highlight of the byte at `at`, resolved to its attributes.
+        local function hl(at)
+            local group
+            for _, h in ipairs(r.highlights) do
+                if h.start <= at then group = h.group end
+            end
+            return vim.api.nvim_get_hl(0, { name = group, link = false })
+        end
+        local at = r.str:find('52/21/9 ', 1, true) - 1
+        _G.styles = { open = hl(at), slash = hl(at + 2), active = hl(at + 3), waiting = hl(at + 6) }
+    ]]
+    local s = child.lua_get'_G.styles'
+    local c = child.lua_get'require"theme".colors()'
+    eq({ s.open.bold or false, s.slash.bold or false, s.active.bold or false, s.waiting.bold or false },
+        { false, false, true, false })
+    eq({ s.open.fg, s.slash.fg, s.active.fg, s.waiting.fg },
+        vim.tbl_map(function(x) return tonumber(x:sub(2), 16) end, { c.blue15, c.blue15, c.blue15, c.gray6 }))
 end
 
 T['neo-tree windows draw the short line'] = function()
