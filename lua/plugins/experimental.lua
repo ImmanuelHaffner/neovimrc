@@ -53,7 +53,11 @@ return {
                             -- Component: Query Result Cache.
                             SC = 'component = 26495',
                         },
+                        -- Support tickets, which an ES ticket is cloned from, are the backline's, not mine.
+                        ignore = { 'SUP' },
                     },
+                    -- The ticket glyph in the blue of the statusline's ticket counts.
+                    ['databricks.jira'] = { hl = { fg = require'theme'.colors().blue15 } },
                 },
                 workspaces = {
                     reviews = '~/Documents/databricks/pr-reviews',
