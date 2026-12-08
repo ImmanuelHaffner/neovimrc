@@ -311,6 +311,7 @@
       "disabled": false,
       "env": {
         "DBEXEC_NO_CERT_REFRESH": "1",
+        "JIRA_BASIC_AUTH": "${JIRA_BASIC_AUTH}",
         "MCP_PRIVACY_SUMMARIZATION_ENABLED": "false"
       }
     },
