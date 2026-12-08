@@ -151,7 +151,7 @@ local SPIN = { '⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '�
 --- Which count of the Factory's segment an offer goes to, by what offers it; an offer of any other kind is counted
 --- under its own glyph.
 local FACTORY_OFFER = {
-    ['databricks.sev'] = function() return 'sev' end,
+    ['databricks.searches'] = function() return 'sev' end,
     ['databricks.pagerduty'] = function(g) return g.urgent and 'paging' or 'acked' end,
     pr_review = function(g)
         if g.label ~= 'for you' then return 'team' end
@@ -183,8 +183,9 @@ local FACTORY_COUNTS = {
 --- How long the headline's title may be, in cells.
 local FACTORY_TITLE = 35
 
---- The Jira ticket a link opens, by its key.
-local function ticket_of(link) return link.url:match('/browse/(%u[%u%d]*%-%d+)$') end
+--- The groups of the tickets' states, in the order their counts show, e.g. `53/25/4`; a group the Factory names besides
+--- follows them.
+local FACTORY_TICKETS = { 'open', 'active', 'waiting' }
 
 --- The Factory's summary as the segment counts it: `n` and `first`, the count and the item to look at first by the
 --- names of `FACTORY_COUNTS`, `extra`, the offers of other kinds, and the spinner's frame while a task runs. Nothing
@@ -205,16 +206,22 @@ local function factory_summary()
         local name = FACTORY_OFFER[g.kind] and FACTORY_OFFER[g.kind](g)
         if name then add(name, g.n, g.first) else extra[#extra + 1] = g end
     end
-    -- A ticket counts once, however many tasks and offers name it.
-    local seen = {}
-    for _, item in ipairs(s.items) do
-        for _, link in ipairs(item.links) do
-            local key = ticket_of(link)
-            if key and not seen[key] then
-                seen[key] = true
-                add('tickets', 1, item)
-            end
+    -- The tickets, a count per group, every group of `FACTORY_TICKETS` shown, so that each count keeps its place.
+    local groups = {}
+    for _, g in ipairs(s.tickets or {}) do
+        groups[g.label] = (groups[g.label] or 0) + g.n
+        first.tickets = first.tickets or g.first
+    end
+    if next(groups) then
+        local parts = {}
+        for _, name in ipairs(FACTORY_TICKETS) do
+            parts[#parts + 1] = tostring(groups[name] or 0)
+            groups[name] = nil
         end
+        local others = vim.tbl_keys(groups)
+        table.sort(others)
+        for _, name in ipairs(others) do parts[#parts + 1] = tostring(groups[name]) end
+        n.tickets = table.concat(parts, '/')
     end
     if not next(n) and #extra == 0 then return nil end
     return { n = n, first = first, extra = extra, frame = n.busy and SPIN[math.floor(vim.uv.now() / 100) % #SPIN + 1] }
