@@ -33,24 +33,37 @@ return {
                 offers = { interval = 600, sources = { 'databricks.searches', 'databricks.pagerduty' } },
                 modules = {
                     -- The Jira searches.  The factory notifies a new SEV0, or SEV1 of a Mission Critical customer, of
-                    -- our products at once (`alerts`, over the module's defaults), and counts the tickets not done that
-                    -- are assigned to me, that I watch, or that no one has taken in our scope (`tickets`), by the group
-                    -- of their state: open, active, or waiting on a deployment, a postmortem review or someone else.
+                    -- the products we own at once while it still burns (`alerts`, over the module's defaults), and
+                    -- counts the tickets not done that are assigned to me, that I watch, or that no one has taken in
+                    -- our scope (`tickets`), by the group of their state: open, active, or waiting on a deployment, a
+                    -- postmortem review or someone else.
                     ['databricks.searches'] = {
                         -- The Quercus team's products, by project, any condition making a ticket ours.
+                        --
+                        -- Fields and options go by their numeric ids, which survive a field or an option renamed;
+                        -- JQL writes a custom field `cf[<id>]`, Jira's API `customfield_<id>`.  Every select field
+                        -- numbers its options separately, so the same component has one id in ES Component and
+                        -- another in ES Related Components.  An issue's `/rest/api/3/issue/<key>/editmeta` lists a
+                        -- field's options with their ids, also of one no ticket carries yet.  Checked 2026-12-09.
                         scopes = {
                             ES = {
-                                -- Eng-Team: Quercus.  Scan API and quercus-cp have no component of their own.
+                                -- Eng-Team (cf[14623], single select), the team the incident is routed to:
+                                -- 45408 Quercus.  The broadest sign of ownership, and the only one of Scan API and
+                                -- quercus-cp tickets, which have no ES Component of their own.
                                 'cf[14623] = 45408',
-                                -- ES Component: DBSQLCP.ResultCache, SafeSpark.FilteringService,
-                                -- Storage.QuercusMaterialization.
+                                -- ES Component (cf[18150], single select), the one component the incident is filed
+                                -- against: 20682 DBSQLCP.ResultCache (QRC), 20735 SafeSpark.FilteringService,
+                                -- 56644 Storage.QuercusMaterialization.  Ours even when routed to another team.
                                 'cf[18150] in (20682, 20735, 56644)',
-                                -- ES Related Components, which catch tickets another team owns that involve ours:
-                                -- the same three.
-                                'cf[18152] in (22606, 22654, 56652)',
+                                -- ES Related Components (cf[18152], multiple select), the further components the
+                                -- incident involves: 22606 DBSQLCP.ResultCache, 22654 SafeSpark.FilteringService,
+                                -- 56652 Storage.QuercusMaterialization.  Another team's incident that touches ours,
+                                -- e.g. ES-2401427, filed against UC.RuntimeEnforcement: `related`, so that it counts
+                                -- when no one has taken it and joins the chains, but raises no alert.
+                                related = 'cf[18152] in (22606, 22654, 56652)',
                             },
                             SASP = 'labels = quercus',
-                            -- Component: Query Result Cache.
+                            -- Component (SC's own, not a custom field): 26495 Query Result Cache.
                             SC = 'component = 26495',
                         },
                         -- Support tickets, which an ES ticket is cloned from, are the backline's, not mine.
