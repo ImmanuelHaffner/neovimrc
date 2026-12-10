@@ -554,6 +554,9 @@ Don't announce tool names to the user (say "I'll edit the file", not "I'll use t
                 end,
             })
 
+            -- Each chat keeps its own working directory, whichever window and tab shows it.
+            require'chat_cwd'.setup(cc_group)
+
             -- Remember the chat window's arrangement across an interval where it has no window.
             --
             -- `shared_ui.open` rebuilds the window from `display.chat.window` on every open and runs `vertical resize
