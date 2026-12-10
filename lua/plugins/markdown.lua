@@ -125,6 +125,18 @@ return {
                     -- anti-conceal as well, since a preview is read rather than edited.
                     nofile = { anti_conceal = { enabled = false } },
                 },
+                filetype = {
+                    -- CodeCompanion creates its chat buffers as `nofile` and sets the filetype later, so without
+                    -- this they resolve to the preview override above: rendered in every mode, and with
+                    -- `concealcursor=nvic`, the preset that comes with anti-conceal off, so the cursor line never
+                    -- shows its markup.  Filetype overrides apply after buftype ones; restore what a Markdown
+                    -- buffer gets.
+                    codecompanion = {
+                        render_modes = { 'n', 'c' },
+                        anti_conceal = { enabled = true },
+                        win_options = { concealcursor = { rendered = '' } },
+                    },
+                },
             },
             on = {
                 -- Republish as the renderer-agnostic attach event; see `lua/mdrender.lua`.
