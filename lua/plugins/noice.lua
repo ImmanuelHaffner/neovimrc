@@ -25,6 +25,8 @@ return {
 
             require'noice'.setup{
                 lsp = {
+                    -- seamline's `lsp` segment shows `vim.lsp.status()`, and noice keeps a report on screen until its token ends.
+                    progress = { enabled = false },
                     -- override markdown rendering so that **cmp** and other plugins use **Treesitter**
                     override = {
                         ['vim.lsp.util.convert_input_to_markdown_lines'] = true,
