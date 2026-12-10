@@ -372,6 +372,8 @@ Don't announce tool names to the user (say "I'll edit the file", not "I'll use t
                         --- whatever geometry the window is given and restore it on reopen.
                         window = {
                             width = 0.4,
+                            -- Each tab has a chat window of its own, so opening one never closes another tab's.
+                            pertab = true,
                         },
 
                         --- Customize how tokens are displayed
@@ -569,8 +571,8 @@ Don't announce tool names to the user (say "I'll edit the file", not "I'll use t
             -- with the new window already current.  A repaint only happens once Neovim is back in the main loop, so the
             -- configured width is never painted.
             do
-                -- One record rather than one per chat: with `sticky` and `pertab` both off there is a single chat
-                -- window at a time, and the size last set is the size meant for whichever chat lands in it.
+                -- One record rather than one per chat or per tab: the size last set is the size meant for whichever
+                -- chat window opens next.
                 local geometry = nil
 
                 -- How does this window sit in the tabpage?  Either a float, or the leaf of a
