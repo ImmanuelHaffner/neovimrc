@@ -34,7 +34,7 @@ local ICON = {
 }
 
 --- The half circles ending the groups, whichever of their segments show: `left` closes, `right` opens, and `center`,
---- the macro, is a pill. And the slant opening the AsyncRun status.
+--- the macro, is a pill. And the slant between the segments of `right`.
 local HALF_CIRCLE = { { '\u{e0b4}', ink = 'left' } }
 local HALF_CIRCLE_OPEN = { { '\u{e0b6}', ink = 'right' } }
 local SLANT = { { '\u{e0ba}', ink = 'right' } }
@@ -361,7 +361,6 @@ local function factory_segment(c)
         end,
         hl = { fg = c.fg, bg = bg },
         on_click = clicks,
-        transition = SLANT,
         priority = 70,
         shrink = 25,
     }
@@ -443,7 +442,6 @@ local function chats_segment(c)
         end,
         hl = { fg = c.fg, bg = c.dark_purple },
         on_click = function() require'chat_attention'.jump() end,
-        transition = SLANT,
         priority = 70,
         shrink = 25,
     }
@@ -578,7 +576,6 @@ local function segments()
             end,
             render = function(status) return ' ' .. ICON.asyncrun .. ' ' .. status .. ' ' end,
             hl = { fg = c.gray, bg = c.red2 },
-            transition = SLANT,
             priority = 75,
         },
         search = {
@@ -673,11 +670,8 @@ local function segments()
                 if line == total then return 'Bot' end
                 return math.floor(line / total * 100) .. '%'
             end,
-            -- The diagonal touches the text on both sides.
-            render = function(p) return p .. ' ' end,
+            render = function(p) return ' ' .. p .. ' ' end,
             hl = { fg = c.gray, bg = c.blue },
-            -- The centred diagonal galaxyline drew before the percentage.
-            transition = { { '\u{1fb9e}', ink = 'right' }, { '\u{1fb9c}', ink = 'left' } },
             priority = 60,
         },
     }
@@ -688,8 +682,8 @@ local function opts()
     local c = require'theme'.colors()
     return {
         fill = c.gray,
-        -- Neighbours meet without a glyph, except where a segment sets its own transition and at the groups' ends.
-        transitions = { left = {}, right = {} },
+        -- In `left`, neighbours meet without a glyph; in `right`, at a slant; each group ends in a half circle.
+        transitions = { left = {}, right = SLANT },
         terminators = {
             left = { right = HALF_CIRCLE },
             center = { left = HALF_CIRCLE_OPEN, right = HALF_CIRCLE },
