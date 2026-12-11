@@ -706,12 +706,12 @@ local function opts()
                 when = function(ctx) return ctx.filetype:match'^neo%-tree' ~= nil end,
                 left = { 'remote', 'cwd', 'mode', 'showcmd' },
                 center = { 'macro' },
-                right = { 'chats', 'git', 'factory', 'asyncrun', 'search' },
+                right = { 'git', 'chats', 'factory', 'asyncrun', 'search' },
             },
             {
                 left = { 'remote', 'cwd', 'mode', 'showcmd', 'lsp', 'navic' },
                 center = { 'macro' },
-                right = { 'chats', 'git', 'factory', 'asyncrun', 'search', 'oddities', 'cursor', 'percent' },
+                right = { 'git', 'chats', 'factory', 'asyncrun', 'search', 'oddities', 'cursor', 'percent' },
             },
         },
     }
