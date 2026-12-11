@@ -381,6 +381,9 @@ local CHAT_COUNTS = {
 --- chat is: `3` bold and `/5` dimmed with chat 3 in the current window, `3/5` dimmed with it only shown in this tab,
 --- a plain `5` with no chat in this tab. Narrower, it gives up the working and idle counts, then the position and all
 --- but the most urgent count, then that. A click goes to the chat that needs the user most, if any.
+---
+--- A single chat has no position and no counts: a `1`, bold in the current window and dimmed elsewhere, after the
+--- glyph of what it is doing, if anything; while it works, a spinner.
 local function chats_segment(c)
     local style = {
         blocked = { fg = c.red, bold = true }, finished = { fg = c.green2 }, working = { fg = c.light_blue },
@@ -390,9 +393,12 @@ local function chats_segment(c)
     return {
         scope = 'global',
         on = { { 'User', pattern = 'ChatAttentionChanged' } },
+        every = function(s) return s and s.frame and 100 or nil end,
         provider = function()
             local ok, tracker = pcall(require, 'chat_attention')
-            return ok and tracker.state() or nil
+            local s = ok and tracker.state() or nil
+            if s and #s.chats == 1 and s.working > 0 then s.frame = SPIN[math.floor(vim.uv.now() / 100) % #SPIN + 1] end
+            return s
         end,
         render = function(s)
             local n = { blocked = #s.blocked, finished = #s.finished, working = s.working, idle = s.idle }
@@ -402,6 +408,14 @@ local function chats_segment(c)
             end
             local icon = { ' ' .. ICON.chats .. ' ', fg = urgent and style[urgent[1]].fg or c.fg }
             local total = #s.chats
+            if total == 1 then
+                local one = s.current and { '1 ', fg = c.white, bold = true } or { '1 ', fg = dim.fg }
+                local glyph = urgent and (urgent[1] == 'working' and s.frame or urgent[2])
+                local full = { icon }
+                if glyph then full[#full + 1] = { glyph, fg = style[urgent[1]].fg, bold = style[urgent[1]].bold } end
+                full[#full + 1] = one
+                return { variants = { full, { icon } } }
+            end
             local position
             if s.current then
                 position = { { tostring(s.current), fg = c.white, bold = true }, { '/' .. total .. ' ', fg = dim.fg } }

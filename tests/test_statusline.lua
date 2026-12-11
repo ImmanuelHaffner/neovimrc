@@ -294,6 +294,46 @@ T['the chats segment narrows to the attention counts, then to the icon'] = funct
     eq(child.lua_get'require"seamline.errors".list()', {})
 end
 
+T['a single chat shows only a 1, bold when current, after a spinner while it works'] = function()
+    local r = child.lua[[
+        setup()
+        require'chat_attention'.setup()
+        vim.cmd'enew'
+        local chat = vim.api.nvim_create_buf(false, true)
+        local function fire(pattern) vim.api.nvim_exec_autocmds('User', { pattern = pattern, data = { bufnr = chat } }) end
+        fire('CodeCompanionChatCreated')
+        fire('CodeCompanionChatSubmitted')
+        vim.cmd'vsplit'
+        vim.api.nvim_win_set_buf(0, chat)
+        local function draw()
+            local r = vim.api.nvim_eval_statusline(vim.o.statusline, { highlights = true })
+            local at = r.str:find('1 ', r.str:find('\u{f086}', 1, true), true)
+            local group
+            for _, h in ipairs(r.highlights) do
+                if h.start <= at - 1 then group = h.group end
+            end
+            local spinner = r.str:sub(r.str:find('\u{f086}', 1, true) + #'\u{f086} ', at - 1)
+            return { spinner = spinner, one = vim.api.nvim_get_hl(0, { name = group, link = false }), text = r.str }
+        end
+        local working = draw()
+        -- The spinner turns while the chat works.
+        local turned = vim.wait(1000, function() return draw().spinner ~= working.spinner end, 20)
+        fire('CodeCompanionChatTurnEnded')
+        vim.cmd'wincmd p'
+        return { working = working, turned = turned, idle = draw() }
+    ]]
+    local c = child.lua_get'require"theme".colors()'
+    local function rgb(x) return tonumber(x:sub(2), 16) end
+    eq(vim.list_contains({ '⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏' },
+        r.working.spinner), true)
+    eq(r.turned, true)
+    eq({ r.working.one.fg, r.working.one.bold }, { rgb(c.white), true })
+    -- Idle and not current: no spinner, a dimmed 1, no position and no idle count.
+    eq(r.idle.spinner, '')
+    eq({ r.idle.one.fg, r.idle.one.bold }, { rgb(c.gray6), nil })
+    eq({ r.idle.text:find('/1', 1, true), r.idle.text:find('·', 1, true) }, { nil, nil })
+end
+
 T['a click on the chats segment jumps'] = function()
     five_chats()
     local jumped = child.lua[[
