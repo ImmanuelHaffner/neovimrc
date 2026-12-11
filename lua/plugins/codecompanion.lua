@@ -833,7 +833,7 @@ Don't announce tool names to the user (say "I'll edit the file", not "I'll use t
                 desc = 'Re-enable TS and Markdown rendering after CodeCompanion streaming',
             })
 
-            -- Tell the desktop when a chat needs attention while Neovim is in the background
+            -- Tell the user when a chat needs attention while this Neovim is in the background
             vim.api.nvim_create_autocmd('User', {
                 pattern = { 'CodeCompanionToolApprovalRequested', 'CodeCompanionChatDone' },
                 group = cc_group,
