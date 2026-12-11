@@ -179,6 +179,29 @@ T['the Factory shows the tickets in progress bold and those waiting muted'] = fu
         vim.tbl_map(function(x) return tonumber(x:sub(2), 16) end, { c.blue15, c.blue15, c.blue15, c.gray6 }))
 end
 
+-- `chat_cwd` pins a chat's window under `noautocmd`, so no `DirChanged` tells the statusline.
+T['the cwd follows the chats cycled through one window'] = function()
+    local shown = child.lua[[
+        setup()
+        local cwd = require'chat_cwd'
+        local base = vim.fn.resolve(vim.fn.tempname())
+        local win = vim.api.nvim_get_current_win()
+        local shown = {}
+        for _, name in ipairs{ 'chat-one', 'chat-two', 'chat-one' } do
+            vim.fn.mkdir(base .. '/' .. name, 'p')
+            local buf = vim.api.nvim_create_buf(false, true)
+            vim.bo[buf].filetype = 'codecompanion'
+            vim.b[buf].chat_cwd = base .. '/' .. name
+            vim.api.nvim_win_set_buf(win, buf)
+            cwd.show(buf, win)
+            local text = vim.api.nvim_eval_statusline(vim.o.statusline, {}).str
+            table.insert(shown, text:match'chat%-%a+')
+        end
+        return shown
+    ]]
+    eq(shown, { 'chat-one', 'chat-two', 'chat-one' })
+end
+
 T['neo-tree windows draw the short line'] = function()
     child.lua[[
         setup()
