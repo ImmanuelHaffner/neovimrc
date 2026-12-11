@@ -851,6 +851,9 @@ Don't announce tool names to the user (say "I'll edit the file", not "I'll use t
                 desc = 'Desktop notification for pending tool approvals and finished replies',
             })
 
+            -- Which chats need the user, for the statusline's `chats` segment and its jump.
+            require'chat_attention'.setup()
+
             -- Disable rendering during insert mode to prevent per-keystroke lag.  Treesitter always
             -- needs this; whether the Markdown renderer does depends on which one is active.
             -- markview's TextChangedI autocmd fires on every keystroke even with modes={'n'}, because

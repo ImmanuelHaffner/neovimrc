@@ -11,6 +11,8 @@
 --   segment showing it.
 -- - The Factory's summary of what wants attention, `require'factory.ui'.summary()`, which the `factory` segment shows
 --   once lazy has loaded the factory (at startup on an Arca), refreshed by its `User FactoryChanged`.
+-- - Which CodeCompanion chats need the user, `require'chat_attention'.state()`, which the `chats` segment shows,
+--   refreshed by its `User ChatAttentionChanged`.
 
 local ICON = {
     remote = '\u{f0ac}',
@@ -25,6 +27,8 @@ local ICON = {
     crumb = '\u{e0b1}',
     -- nf-fa-industry: nf-md-factory (U+F0247) draws as another icon where a font before the symbols font claims it.
     factory = '\u{f275}',
+    -- nf-fa-comments
+    chats = '\u{f086}',
     -- The dark bar closing the working directory.
     bar = '\u{2590}',
 }
@@ -363,6 +367,74 @@ local function factory_segment(c)
     }
 end
 
+--- What the chats segment counts, in its order, each `{ name, glyph }`; the first two want the user, the others are
+--- for the record. Nerd Font icons carry a space of their own, as in `FACTORY_COUNTS`.
+local CHAT_COUNTS = {
+    { 'blocked', '\u{f256} ' },  -- nf-fa-hand_paper_o
+    { 'finished', '✓' },
+    { 'working', '⠹' },
+    { 'idle', '·' },
+}
+
+--- The CodeCompanion chats: the icon, tinted by what wants the user most; where the current chat stands among them;
+--- and how many are blocked on the user, finished unseen, working and idle. The position says by its colour where the
+--- chat is: `3` bold and `/5` dimmed with chat 3 in the current window, `3/5` dimmed with it only shown in this tab,
+--- a plain `5` with no chat in this tab. Narrower, it gives up the working and idle counts, then the position and all
+--- but the most urgent count, then that. A click goes to the chat that needs the user most, if any.
+local function chats_segment(c)
+    local style = {
+        blocked = { fg = c.red, bold = true }, finished = { fg = c.green2 }, working = { fg = c.light_blue },
+        idle = { fg = c.gray6 },
+    }
+    local dim = { fg = c.gray6 }
+    return {
+        scope = 'global',
+        on = { { 'User', pattern = 'ChatAttentionChanged' } },
+        provider = function()
+            local ok, tracker = pcall(require, 'chat_attention')
+            return ok and tracker.state() or nil
+        end,
+        render = function(s)
+            local n = { blocked = #s.blocked, finished = #s.finished, working = s.working, idle = s.idle }
+            local urgent
+            for _, d in ipairs(CHAT_COUNTS) do
+                if not urgent and n[d[1]] > 0 and d[1] ~= 'idle' then urgent = d end
+            end
+            local icon = { ' ' .. ICON.chats .. ' ', fg = urgent and style[urgent[1]].fg or c.fg }
+            local total = #s.chats
+            local position
+            if s.current then
+                position = { { tostring(s.current), fg = c.white, bold = true }, { '/' .. total .. ' ', fg = dim.fg } }
+            elseif s.visible then
+                position = { { s.visible .. '/' .. total .. ' ', fg = dim.fg } }
+            else
+                position = { total .. ' ' }
+            end
+            local function count(d)
+                return { d[2] .. n[d[1]] .. ' ', fg = style[d[1]].fg, bold = style[d[1]].bold }
+            end
+            local function with_counts(upto)
+                local out = { icon, unpack(position) }
+                for i = 1, upto do
+                    if n[CHAT_COUNTS[i][1]] > 0 then out[#out + 1] = count(CHAT_COUNTS[i]) end
+                end
+                return out
+            end
+            local variants = { with_counts(#CHAT_COUNTS) }
+            local attention = with_counts(2)
+            if chunks_width(attention) < chunks_width(variants[1]) then variants[#variants + 1] = attention end
+            if urgent and urgent[1] ~= 'working' then variants[#variants + 1] = { icon, count(urgent) } end
+            variants[#variants + 1] = { icon }
+            return { variants = variants }
+        end,
+        hl = { fg = c.fg, bg = c.dark_purple },
+        on_click = function() require'chat_attention'.jump() end,
+        transition = SLANT,
+        priority = 70,
+        shrink = 25,
+    }
+end
+
 --- The segments of both lines, by name.
 local function segments()
     local S = require'seamline.segments'
@@ -492,6 +564,7 @@ local function segments()
             shrink = 20,
         },
         factory = factory_segment(c),
+        chats = chats_segment(c),
         asyncrun = {
             scope = 'global',
             on = { { 'User', pattern = { 'AsyncRunPre', 'AsyncRunStart', 'AsyncRunStop' } } },
@@ -619,12 +692,12 @@ local function opts()
                 when = function(ctx) return ctx.filetype:match'^neo%-tree' ~= nil end,
                 left = { 'remote', 'cwd', 'mode', 'showcmd' },
                 center = { 'macro' },
-                right = { 'git', 'factory', 'asyncrun', 'search' },
+                right = { 'chats', 'git', 'factory', 'asyncrun', 'search' },
             },
             {
                 left = { 'remote', 'cwd', 'mode', 'showcmd', 'lsp', 'navic' },
                 center = { 'macro' },
-                right = { 'git', 'factory', 'asyncrun', 'search', 'oddities', 'cursor', 'percent' },
+                right = { 'chats', 'git', 'factory', 'asyncrun', 'search', 'oddities', 'cursor', 'percent' },
             },
         },
     }

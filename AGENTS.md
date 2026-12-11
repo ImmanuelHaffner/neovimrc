@@ -67,6 +67,7 @@ This rule covers all `.md` files in this repo, including `AGENTS.md`, `README*`,
 │   ├── lsp.lua              # LSP configuration
 │   ├── autocmd.lua          # Autocommands
 │   ├── chat_cwd.lua         # Per-chat working directories for CodeCompanion chat windows
+│   ├── chat_attention.lua   # Which CodeCompanion chats need the user, for the statusline's `chats` segment and its jump
 │   ├── desktop_notify.lua   # Attention notifications: to the focused Neovim, else the Arca Client `notify-send` bridge
 │   ├── functions.lua        # Custom utility functions
 │   ├── utils.lua            # Helper utilities
@@ -188,6 +189,10 @@ lsp-status must not load beside seamline, because it replaces the `$/progress` h
 - The `factory` segment shows the Factory's `require'factory.ui'.summary()` only once lazy has loaded the factory, read from `package.loaded`, since requiring it from the statusline would load it, and start its follower, in every editor.
   Lazy loads it at `VeryLazy` on an Arca (`~/.arca` exists), elsewhere only on `:Factory`.
   It refreshes on the factory's `User FactoryChanged`, and on a timer for what a runner changes, which tells no editor: every 100 ms while a task runs, for the spinner, else every 5 s.
+- The `chats` segment draws `require'chat_attention'.state()`, which the codecompanion spec sets up and which fires `User ChatAttentionChanged` on every change.
+  A chat is *blocked* while a CodeCompanion approval or question, an MCPHub approval float or an edit review waits on the user, and *finished* once a turn ended that the user has not seen: not while its window was current with Neovim focused, and not since. The chat in the current window is never counted as either.
+  A click jumps to the chat blocked longest, else the one finished longest ago: to its window in this tab, else in another tab, else into this tab's chat window, handed over as `]C` does.
+  The tracker depends on events of our forks: `chat_bufnr` on MCPHub's `MCPHubApprovalWindow*`, MCPHub's `MCPHubReviewStarted` / `…Finished`, and CodeCompanion's `ChatTurnEnded`. `ChatDone` alone would miss a turn ended by a rejected tool or by a stop while tools run.
 
 ### Lua Style
 - Maximum line width: 120 columns

@@ -202,6 +202,112 @@ T['the cwd follows the chats cycled through one window'] = function()
     eq(shown, { 'chat-one', 'chat-two', 'chat-one' })
 end
 
+--- Five chats announced to the tracker, as CodeCompanion and MCPHub would: chat 1 awaits an approval in its turn, chat 2
+--- finished unseen, chats 3 and 4 work and chat 5 is idle.
+local function five_chats()
+    child.lua[[
+        setup()
+        require'chat_attention'.setup()
+        vim.cmd'enew'
+        function _G.fire(pattern, data) vim.api.nvim_exec_autocmds('User', { pattern = pattern, data = data }) end
+        _G.chats = {}
+        for i = 1, 5 do
+            _G.chats[i] = vim.api.nvim_create_buf(false, true)
+            fire('CodeCompanionChatCreated', { bufnr = _G.chats[i] })
+        end
+        for i = 1, 4 do fire('CodeCompanionChatSubmitted', { bufnr = _G.chats[i] }) end
+        fire('MCPHubApprovalWindowOpened', { chat_bufnr = _G.chats[1] })
+        fire('CodeCompanionChatTurnEnded', { bufnr = _G.chats[2], status = 'success' })
+    ]]
+end
+
+local function line() return child.lua_get'vim.api.nvim_eval_statusline(vim.o.statusline, {}).str' end
+
+T['the chats segment counts the chats, and hides without any'] = function()
+    child.lua[[setup()]]
+    eq(vim.list_contains(drawn(), 'chats'), false)
+    five_chats()
+    MiniTest.expect.no_equality(line():find(' \u{f086} 5 \u{f256} 1 ✓1 ⠹2 ·1 ', 1, true), nil)
+    child.lua[[for _, b in ipairs(_G.chats) do fire('CodeCompanionChatClosed', { bufnr = b }) end]]
+    eq(vim.list_contains(drawn(), 'chats'), false)
+    eq(child.lua_get'require"seamline.errors".list()', {})
+end
+
+T['the chats segment shows the current chat bold, a visible one dimmed, and never counts the current one'] = function()
+    five_chats()
+    child.lua[[
+        -- The chat awaiting approval, in the current window.
+        vim.cmd'vsplit'
+        vim.api.nvim_win_set_buf(0, _G.chats[1])
+        local r = vim.api.nvim_eval_statusline(vim.o.statusline, { highlights = true })
+        local function hl(at)
+            local group
+            for _, h in ipairs(r.highlights) do
+                if h.start <= at then group = h.group end
+            end
+            return vim.api.nvim_get_hl(0, { name = group, link = false })
+        end
+        local at = r.str:find('1/5 ', 1, true) - 1
+        _G.focused = { text = r.str, index = hl(at), total = hl(at + 1) }
+        vim.cmd'wincmd p'
+        r = vim.api.nvim_eval_statusline(vim.o.statusline, { highlights = true })
+        at = r.str:find('1/5 ', 1, true) - 1
+        _G.visible = { text = r.str, index = hl(at), total = hl(at + 1) }
+    ]]
+    local f, v = child.lua_get'_G.focused', child.lua_get'_G.visible'
+    local c = child.lua_get'require"theme".colors()'
+    local function rgb(x) return tonumber(x:sub(2), 16) end
+    -- Focused: the approval it awaits is not counted, and it counts as working.
+    MiniTest.expect.no_equality(f.text:find('1/5 ✓1 ⠹3 ·1 ', 1, true), nil)
+    eq({ f.index.fg, f.index.bold, f.total.fg, f.total.bold }, { rgb(c.white), true, rgb(c.gray6), nil })
+    MiniTest.expect.no_equality(v.text:find('1/5 \u{f256} 1 ✓1 ⠹2 ·1 ', 1, true), nil)
+    eq({ v.index.fg, v.index.bold, v.total.fg }, { rgb(c.gray6), nil, rgb(c.gray6) })
+end
+
+T['the chats segment narrows to the attention counts, then to the icon'] = function()
+    five_chats()
+    -- The branch's segment arrives asynchronously and takes room of its own; the sweep starts once it shows.
+    child.lua[[vim.wait(5000, function()
+        vim.api.nvim_eval_statusline(vim.o.statusline, {})
+        local spans = require'seamline.debug'.last(vim.api.nvim_get_current_win())
+        return vim.iter(spans and spans.segments or {}):any(function(s) return s.name == 'git' end)
+    end, 20)]]
+    -- What the segment shows as the line narrows, each the first time: 4 everything, 3 the attention counts, 2 the most
+    -- urgent count, 1 the icon, 0 nothing. A narrower line can widen it again, by hiding a neighbour of lower priority.
+    local shown = {}
+    for columns = 160, 20, -2 do
+        child.o.columns = columns
+        local text = line()
+        local level = 0
+        if text:find('⠹', 1, true) then
+            level = 4
+        elseif text:find('✓', 1, true) then
+            level = 3
+        elseif text:find('\u{f256}', 1, true) then
+            level = 2
+        elseif text:find('\u{f086}', 1, true) then
+            level = 1
+        end
+        if not vim.list_contains(shown, level) then shown[#shown + 1] = level end
+    end
+    eq(shown, { 4, 3, 2, 1, 0 })
+    eq(child.lua_get'require"seamline.errors".list()', {})
+end
+
+T['a click on the chats segment jumps'] = function()
+    five_chats()
+    local jumped = child.lua[[
+        -- Beside the current window, so that the jump finds it without CodeCompanion's registry.
+        vim.api.nvim_open_win(_G.chats[1], false, { split = 'right' })
+        local s = require'seamline'.draw()
+        local id
+        for m in s:sub(1, s:find('\u{f086}', 1, true)):gmatch('%%(%d+)@v:lua%.SeamlineClick@') do id = m end
+        _G.SeamlineClick(tonumber(id), 1, 'l', '    ')
+        return vim.api.nvim_get_current_buf() == _G.chats[1]
+    ]]
+    eq(jumped, true)
+end
+
 T['neo-tree windows draw the short line'] = function()
     child.lua[[
         setup()
