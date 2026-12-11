@@ -1,3 +1,5 @@
+-- vim: set foldmethod=marker:
+
 local M = { }
 
 function M.setup()

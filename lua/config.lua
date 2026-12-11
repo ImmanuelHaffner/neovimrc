@@ -1,3 +1,5 @@
+-- vim: set foldmethod=marker:
+
 -- This file provides the global NVim configuration
 local M = { }
 

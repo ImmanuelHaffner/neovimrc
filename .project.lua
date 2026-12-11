@@ -5,9 +5,6 @@
 
 return {
     load = function(ctx)
-        -- This repo folds by marker.
-        vim.opt.foldmethod = 'marker'
-
         -- A project-scoped fff index.  This tree is small (~80 MiB resident), so it is cheap to keep.
         require'project.mcp'.fff{ root = ctx.root }
     end,
