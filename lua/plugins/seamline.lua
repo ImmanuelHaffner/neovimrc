@@ -33,8 +33,8 @@ local ICON = {
     bar = '\u{2590}',
 }
 
---- The half circle closing the LSP status and the breadcrumb, the one opening the git branch, and the slant opening
---- the AsyncRun status.
+--- The half circles ending the groups, whichever of their segments show: `left` closes, `right` opens, and `center`,
+--- the macro, is a pill. And the slant opening the AsyncRun status.
 local HALF_CIRCLE = { { '\u{e0b4}', ink = 'left' } }
 local HALF_CIRCLE_OPEN = { { '\u{e0b6}', ink = 'right' } }
 local SLANT = { { '\u{e0ba}', ink = 'right' } }
@@ -511,19 +511,11 @@ local function segments()
             priority = 95,
         },
         macro = S.macro{
-            -- A pill. Its caps are chunks on the fill rather than a transition, because a segment's one `transition`
-            -- is drawn at both boundaries of a centre segment.
-            render = function(reg)
-                return {
-                    { '\u{e0b6}', fg = c.dark_red, bg = c.gray },
-                    ' ' .. ICON.macro .. ' recording @' .. reg .. ' ',
-                    { '\u{e0b4}', fg = c.dark_red, bg = c.gray },
-                }
-            end,
+            render = function(reg) return ' ' .. ICON.macro .. ' recording @' .. reg .. ' ' end,
             hl = { fg = c.fg, bg = c.dark_red },
             priority = 85,
         },
-        lsp = S.lsp{ hl = { fg = c.fg, bg = c.gray3 }, transition = HALF_CIRCLE, priority = 40 },
+        lsp = S.lsp{ hl = { fg = c.fg, bg = c.gray3 }, priority = 40 },
         navic = {
             on = { 'CursorMoved', 'CursorMovedI', 'CursorHold', 'BufEnter', 'InsertLeave', 'LspAttach' },
             provider = function(ctx)
@@ -544,7 +536,6 @@ local function segments()
                 return crumbs(items, #items, styles, c.gray)
             end,
             hl = { fg = c.fg, bg = c.gray3 },
-            transition = HALF_CIRCLE,
             priority = 35,
         },
         git = S.git{
@@ -573,7 +564,6 @@ local function segments()
                 return { variants = variants }
             end,
             hl = { fg = c.light_orange, bg = c.gray3 },
-            transition = HALF_CIRCLE_OPEN,
             priority = 50,
             shrink = 20,
         },
@@ -698,8 +688,13 @@ local function opts()
     local c = require'theme'.colors()
     return {
         fill = c.gray,
-        -- Neighbours meet without a glyph, except where a segment sets its own transition.
+        -- Neighbours meet without a glyph, except where a segment sets its own transition and at the groups' ends.
         transitions = { left = {}, right = {} },
+        terminators = {
+            left = { right = HALF_CIRCLE },
+            center = { left = HALF_CIRCLE_OPEN, right = HALF_CIRCLE },
+            right = { left = HALF_CIRCLE_OPEN },
+        },
         segments = segments(),
         lines = {
             {
