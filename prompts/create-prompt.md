@@ -99,6 +99,7 @@ Example of a generated user section:
 ### Storage Locations
 
 - **Global prompts**: `prompts/` in this repo (`~/dotfiles/neovimrc/prompts/`). Available in all projects once deployed.
+- **Work prompts**: `~/experimental-immanuel-haffner/prompts/`, for prompts specific to Databricks work, where that clone exists. Available in all projects, read in place (no deploy); commit them there.
 - **Project-specific prompts**: `.prompts/` in the project root. Only available in that project.
 
 **Always write to the repo source, never to the deployed `~/.config/nvim/prompts/` directory.** The deployed copy is overwritten by `make install`; edits there are lost. See `AGENTS.md` § Development.

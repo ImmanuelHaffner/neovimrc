@@ -415,6 +415,9 @@ Don't announce tool names to the user (say "I'll edit the file", not "I'll use t
                         dirs = {
                             function() return vim.fn.getcwd() .. '/.prompts' end,  -- Project-specific prompts
                             '~/.config/nvim/prompts',                              -- Global prompts
+                            -- Work prompts, versioned in the personal experiments repository; a machine
+                            -- without that clone skips it, since a missing directory loads nothing.
+                            '~/experimental-immanuel-haffner/prompts',
                         },
                     },
                 }),
