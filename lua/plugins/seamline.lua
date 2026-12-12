@@ -382,7 +382,7 @@ local CHAT_COUNTS = {
 --- but the most urgent count, then that. A click goes to the chat that needs the user most, if any.
 ---
 --- A single chat has no position and no counts: a `1`, bold in the current window and dimmed elsewhere, after the
---- glyph of what it is doing, if anything; while it works, a spinner.
+--- glyph of what it is doing, if anything. Whichever the layout, the glyph of the chats working is a spinner.
 local function chats_segment(c)
     local style = {
         blocked = { fg = c.red, bold = true }, finished = { fg = c.green2 }, working = { fg = c.light_blue },
@@ -396,7 +396,7 @@ local function chats_segment(c)
         provider = function()
             local ok, tracker = pcall(require, 'chat_attention')
             local s = ok and tracker.state() or nil
-            if s and #s.chats == 1 and s.working > 0 then s.frame = SPIN[math.floor(vim.uv.now() / 100) % #SPIN + 1] end
+            if s and s.working > 0 then s.frame = SPIN[math.floor(vim.uv.now() / 100) % #SPIN + 1] end
             return s
         end,
         render = function(s)
@@ -424,7 +424,8 @@ local function chats_segment(c)
                 position = { total .. ' ' }
             end
             local function count(d)
-                return { d[2] .. n[d[1]] .. ' ', fg = style[d[1]].fg, bold = style[d[1]].bold }
+                local glyph = d[1] == 'working' and s.frame or d[2]
+                return { glyph .. n[d[1]] .. ' ', fg = style[d[1]].fg, bold = style[d[1]].bold }
             end
             local function with_counts(upto)
                 local out = { icon, unpack(position) }
