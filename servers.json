@@ -557,6 +557,19 @@
         "DBEXEC_NO_CERT_REFRESH": "1"
       }
     },
+    "factory_anything": {
+      "autoApprove": [
+        "factory_explain",
+        "factory_list_tools",
+        "factory_explain_tool",
+        "factory_read"
+      ],
+      "disabled": false,
+      "headers": {
+        "Authorization": "Bearer ${cmd: databricks auth token --profile central-logfood -o text}"
+      },
+      "url": "https://factory-anything-2548836972759138.18.azure.databricksapps.com/mcp"
+    },
     "fff_runtime": {
       "args": [
         "-c",
