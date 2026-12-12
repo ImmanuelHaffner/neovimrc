@@ -22,10 +22,10 @@ return {
             local Utils = require'utils'
             local project_mcp = require'project.mcp'
             local port = 27373
-            -- Hold edit reviews back until I am in Normal mode in the chat that asked for them, so a review
-            -- never takes the cursor while I am typing a prompt or working elsewhere. `edit_file.ui` also
-            -- governs `write_file`.
-            local defer = { allow_in_modes = { 'n' }, chat = 'focused' }
+            -- Hold edit reviews and approval windows back until I am in Normal mode in the chat that asked for
+            -- them and have stopped typing for a moment, so neither takes the cursor, or my keystrokes, while I am
+            -- typing a prompt or working elsewhere. `edit_file.ui` also governs `write_file`.
+            local defer = { allow_in_modes = { 'n' }, chat = 'focused', restart_on_input = true }
             if Utils.is_ssh_connection() or Utils.is_client_server_connection() then
                 port = port + 1
             end
@@ -64,6 +64,9 @@ return {
                 -- none of them and each Neovim re-enables its own from `on_ready`.
                 config_overlays = { { path = project_mcp.config.overlay, ephemeral = true } },
                 on_ready = function() project_mcp.on_hub_ready() end,
+                -- An approval window answers to single keys, so it also ignores keys until none has been typed
+                -- into it for 500 ms: those were meant for whatever I was doing when it opened.
+                approval = { defer = defer, arm_ms = 500 },
                 builtin_tools = {
                     apply_edit = { ui = { defer = defer } },
                     edit_file = { ui = { defer = defer } },

@@ -190,7 +190,7 @@ lsp-status must not load beside seamline, because it replaces the `$/progress` h
   Lazy loads it at `VeryLazy` on an Arca (`~/.arca` exists), elsewhere only on `:Factory`.
   It refreshes on the factory's `User FactoryChanged`, and on a timer for what a runner changes, which tells no editor: every 100 ms while a task runs, for the spinner, else every 5 s.
 - The `chats` segment draws `require'chat_attention'.state()`, which the codecompanion spec sets up and which fires `User ChatAttentionChanged` on every change.
-  A chat is *blocked* while a CodeCompanion approval or question, an MCPHub approval float or an edit review waits on the user, and *finished* once a turn ended that the user has not seen: not while its window was current with Neovim focused, and not since. The chat in the current window is never counted as either.
+  A chat is *blocked* while a CodeCompanion approval or question, an MCPHub approval (also while it waits for focus, before its float opens) or an edit review waits on the user, and *finished* once a turn ended that the user has not seen: not while its window was current with Neovim focused, and not since. The chat in the current window is never counted as either.
   A click jumps to the chat blocked longest, else the one finished longest ago: to its window in this tab, else in another tab, else into this tab's chat window, handed over as `]C` does.
   The tracker depends on events of our forks: `chat_bufnr` on MCPHub's `MCPHubApprovalWindow*`, MCPHub's `MCPHubReviewStarted` / `…Finished`, and CodeCompanion's `ChatTurnEnded`. `ChatDone` alone would miss a turn ended by a rejected tool or by a stop while tools run.
 
@@ -275,6 +275,14 @@ Document non-obvious entries here rather than inline.
 mcp-hub honours these per-server keys: `command`, `args`, `env`, `cwd`, `disabled`, `url`, `headers`, `dev`, `name`.
 String values expand `${VAR}` / `${env:VAR}`, `${cmd: …}`, `${workspaceFolder}` and `${userHome}`, but `disabled` is compared with a strict `=== true` and therefore cannot be driven by a placeholder.
 mcphub.nvim adds two client-side keys: `autoApprove` (tools that skip confirmation) and `custom_instructions.text`, which is injected into the model's context as that server's tool-group system prompt — use it to explain what a server is for when several similar servers coexist.
+
+### Approval windows and edit reviews
+
+MCPHub's approval float takes focus and answers to single keys (`y`, `n`, `a`, `s`, …), so one that opens while the user types takes the next keystrokes as its answer.
+Our MCPHub fork therefore holds it back, like the `apply_edit` and `edit_file` reviews, behind the focus gate configured by the shared `defer` table in `lua/plugins/mcphub.lua`: it opens only once the chat that made the call is the current window, in Normal mode, and no key has been typed for `settle_ms` (`restart_on_input`).
+Meanwhile a row under the tool in the chat says why it waits, and stopping the turn or closing the chat gives the call up.
+Once open, the float ignores keys until none has been typed into it for `approval.arm_ms` (500 ms).
+CodeCompanion's own approvals need neither, since they are buffer-local `g1`–`g4` maps in the chat.
 
 ### Image vision (`view_image`)
 
