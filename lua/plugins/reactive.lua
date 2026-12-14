@@ -94,6 +94,24 @@ return {
                     apply(self, { hl = snap.hl, winhl = snap.winhl.current, winid = vim.api.nvim_get_current_win() })
                 end)
             end
+
+            -- `sync` redraws synchronously too, from WinEnter.  `nvim_open_win` fires that while a new float still
+            -- shows the buffer it was opened from, at that window's topline, and a fresh window's first viewport update
+            -- walks every row above it, each a tree-sitter conceal check costing more the longer the buffer: a float
+            -- opened from the bottom of a 5k-line chat took 20 s.  Deferred, the sync runs once the float shows its own
+            -- buffer.
+            local sync, sync_pending, sync_forced = Highlight.sync, false, false
+            ---@diagnostic disable-next-line: duplicate-set-field
+            Highlight.sync = function(self, forced)
+                sync_forced = sync_forced or forced == true
+                if sync_pending then return end
+                sync_pending = true
+                vim.schedule(function()
+                    local f = sync_forced
+                    sync_pending, sync_forced = false, false
+                    sync(self, f)
+                end)
+            end
         end,
     }
 }
