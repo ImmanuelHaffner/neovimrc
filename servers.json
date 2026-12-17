@@ -359,6 +359,14 @@
         "MCP_PRIVACY_SUMMARIZATION_ENABLED": "false"
       }
     },
+    "databricks_opal": {
+      "autoApprove": [],
+      "disabled": false,
+      "headers": {
+        "Authorization": "Bearer ${cmd: isaac auth token}"
+      },
+      "url": "https://dbc-a5d4177a-49dc.cloud.databricks.com/api/2.0/mcp/external/opal-mcp"
+    },
     "databricks_pagerduty": {
       "args": [
         "repo",
