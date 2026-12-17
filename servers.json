@@ -305,7 +305,8 @@
       "autoApprove": [
         "jira_get_service_info",
         "jira_get_api_info",
-        "jira_read_api_call"
+        "jira_read_api_call",
+        "jira_batch_read_api_call"
       ],
       "command": "dbexec",
       "disabled": false,
@@ -535,6 +536,44 @@
         "list_investigations",
         "list_issues",
         "list_smartreverts"
+      ],
+      "command": "dbexec",
+      "disabled": false,
+      "env": {
+        "DBEXEC_NO_CERT_REFRESH": "1"
+      }
+    },
+    "databricks_ucgp": {
+      "args": [
+        "repo",
+        "run",
+        "mcp",
+        "start-single",
+        "ucgp"
+      ],
+      "autoApprove": [
+        "ucgp_check_health",
+        "ucgp_find_workspace_uri",
+        "ucgp_get_change",
+        "ucgp_get_resource",
+        "ucgp_import_eng_teams",
+        "ucgp_list_catalogs",
+        "ucgp_list_changes",
+        "ucgp_list_connection_types",
+        "ucgp_list_connections",
+        "ucgp_list_custodian_resources",
+        "ucgp_list_custodians",
+        "ucgp_list_external_locations",
+        "ucgp_list_resource_permission_groups",
+        "ucgp_list_resource_permissions",
+        "ucgp_list_resource_workspaces",
+        "ucgp_list_resources",
+        "ucgp_list_schemas",
+        "ucgp_list_storage_credentials",
+        "ucgp_list_volumes",
+        "ucgp_read_result",
+        "ucgp_review_approval",
+        "ucgp_whoami"
       ],
       "command": "dbexec",
       "disabled": false,
