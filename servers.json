@@ -316,23 +316,6 @@
         "MCP_PRIVACY_SUMMARIZATION_ENABLED": "false"
       }
     },
-    "databricks_logs_summariser": {
-      "args": [
-        "repo",
-        "run",
-        "mcp",
-        "start-single",
-        "logs-summariser"
-      ],
-      "autoApprove": [
-        "analyse_logs"
-      ],
-      "command": "dbexec",
-      "disabled": false,
-      "env": {
-        "DBEXEC_NO_CERT_REFRESH": "1"
-      }
-    },
     "databricks_observability": {
       "args": [
         "repo",
@@ -350,7 +333,21 @@
         "structured_log_get_schema",
         "structured_log_list_queries",
         "structured_log_list_types",
-        "structured_log_query"
+        "structured_log_query",
+        "analyse_logs",
+        "analyze_service_dependency",
+        "find_metrics_for_system",
+        "get_cloud_health",
+        "get_dashboard_filter_values",
+        "get_deployment_timeline",
+        "get_grafana_annotations",
+        "get_grafana_dashboard",
+        "get_network_health",
+        "get_ui_probe_artifacts",
+        "query_observability_result",
+        "query_prometheus_metrics",
+        "read_observability_result",
+        "resolve_regional_context"
       ],
       "command": "dbexec",
       "disabled": false,
@@ -360,7 +357,41 @@
       }
     },
     "databricks_opal": {
-      "autoApprove": [],
+      "autoApprove": [
+        "get_apps",
+        "get_bundle",
+        "get_bundle_groups",
+        "get_bundle_resources",
+        "get_bundles",
+        "get_campaign",
+        "get_campaign_item",
+        "get_campaign_item_request_history",
+        "get_group",
+        "get_group_access_levels",
+        "get_group_containing_groups",
+        "get_group_request_configurations",
+        "get_group_resources",
+        "get_group_reviewers",
+        "get_group_users",
+        "get_my_access",
+        "get_my_campaign_stats",
+        "get_request",
+        "get_resource",
+        "get_resource_access_levels",
+        "get_resource_nhis",
+        "get_resource_request_configurations",
+        "get_resource_reviewers",
+        "get_resource_users",
+        "get_users",
+        "list_my_campaign_buckets",
+        "list_my_campaign_items",
+        "list_my_campaigns",
+        "list_my_requests",
+        "list_requests",
+        "lookup_opal_user",
+        "search_groups",
+        "search_resources"
+      ],
       "disabled": false,
       "headers": {
         "Authorization": "Bearer ${cmd: isaac auth token}"
