@@ -306,7 +306,8 @@
         "jira_get_service_info",
         "jira_get_api_info",
         "jira_read_api_call",
-        "jira_batch_read_api_call"
+        "jira_batch_read_api_call",
+        "jira_write_api_call"
       ],
       "command": "dbexec",
       "disabled": false,
@@ -783,7 +784,9 @@
         "view_image",
         "render_mermaid",
         "apply_edit",
-        "write_file"
+        "write_file",
+        "move_item",
+        "delete_items"
       ],
       "disabled": false,
       "disabled_resources": [],
