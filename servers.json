@@ -646,7 +646,7 @@
       "headers": {
         "Authorization": "Bearer ${cmd: databricks auth token --profile central-logfood -o text}"
       },
-      "url": "https://factory-anything-2548836972759138.18.azure.databricksapps.com/mcp"
+      "url": "https://adb-2548836972759138.18.azuredatabricks.net/ai-gateway/mcp-services/main.eng_factory_anything.factory_anything"
     },
     "fff_runtime": {
       "args": [
